@@ -4114,9 +4114,20 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
             }
             return {q,options:matches.map(scale).filter(Boolean),scale};
         }
+        function spokenMeal(text){
+            const counts=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'];
+            return text.trim()
+                .replace(/^i (?:enjoyed|finished|ate|had) (?:my )?(?:meal|breakfast|lunch|dinner)\b[\s,:.-]*(?:like\s+)?/i,'')
+                .replace(/\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/gi,w=>String(counts.indexOf(w.toLowerCase())))
+                .replace(/\bwhole eggs?\b/gi,'eggs')
+                .replace(/\begg whites?\b/gi,'egg white')
+                .replace(/\b(?:a|an)\s+(?=(?:piece|slice|egg)\b)/gi,'1 ')
+                .replace(/\begg white\s+(?=\d|half\b|½)/gi,'egg white, ');
+        }
         function afterMeal(){
-            entry.value='';preview.textContent='Logged to '+slot.value+' · '+Math.round(totalCalories)+' kcal today.';
-            serveMode='meal';renderFuel();byPlan('fuel').scrollIntoView({block:'start'});
+            byPlan('todayEnergy').setAttribute('aria-live','polite');
+            entry.value='';preview.textContent='✓ Saved to '+slot.value+' · '+Math.round(totalCalories)+' kcal today.';
+            serveMode='meal';renderFuel();byPlan('todayEnergy').scrollIntoView({block:'start'});
         }
         byPlan('analyse').onclick=async()=>{
             const seq=++requestNumber;
@@ -4136,9 +4147,9 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
                 };
                 preview.append(btn);return;
             }
-            const meal=entry.value.match(/\b(?:for|at)\s+(breakfast|lunch|dinner)\b/i);
+            const meal=entry.value.match(/\b(?:for|at|my)\s+(breakfast|lunch|dinner)\b/i);
             if(meal)slot.value=meal[1][0].toUpperCase()+meal[1].slice(1).toLowerCase();
-            const lines=entry.value
+            const lines=spokenMeal(entry.value)
                 .replace(/(?:½|1\/2|\bhalf\b)\s*(?:(?:of\s+)?an?\s+)?/gi,'0.5 ')
                 .replace(/\b(eggs?|avos?|avocados?|bananas?|sourdough|toast)\s+(?=\d)/gi,'$1, ')
                 .replace(/\b(?:for|at)\s+(?:breakfast|lunch|dinner)\b/gi,'')
@@ -4199,6 +4210,7 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
                 }
             });
             refresh();preview.append(summary,save);
+            if(save.getBoundingClientRect().bottom>window.innerHeight)save.scrollIntoView({block:'nearest'});
             save.onclick=()=>{
                 save.disabled=true;
                 byPlan('activeMealSelector').value=slot.value;
