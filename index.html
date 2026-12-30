@@ -2302,9 +2302,20 @@ body{background:#09151c!important}
 <svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true"><rect width="48" height="48" rx="16" fill="#94efd1"/><path d="M11 24a13 13 0 0 0 26 0Z" fill="#123933"/><path d="M23 22Q21 10 35 9Q35 21 23 22M21 22Q12 22 12 13Q21 13 21 22" fill="#256453"/><path d="M19 38h10" stroke="#123933" stroke-width="3" stroke-linecap="round"/></svg>
 <div>Nutrition coach<small id="goalName">Daily food plan</small></div>
 <button onclick="editPlan()">Edit goal</button></header>
+<style>
+#daily,#checkin{color:#c1d5db;font-size:14px}
+.totals{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;background:#132d36;border-radius:16px;padding:12px 0}
+.totals b{display:block;font-size:22px;color:#94efd1}
+.totals div+div{border-left:1px solid #33515b}
+#daily small,#checkin small{display:block;margin:7px 0}
+#weekly{padding:10px 14px;border:1px solid #315063;border-radius:14px}
+#weekly[open]{border-color:#94efd1}
+#weekly summary{cursor:pointer}
+#weigh button{background:#94efd1;border:none;padding:12px;border-radius:12px;color:#10332b;font-weight:bold;float:right}
+</style><div id="daily"></div><div id="checkin"></div>
 <section id="quickEat">
 <b>What did you eat?</b>
-<textarea id="mealText" rows="2" aria-label="Foods and quantities" placeholder="e.g. 150 g chicken and 200 g rice, or 500 kcal"></textarea>
+<textarea id="mealText" rows="2" aria-label="Foods and quantities" placeholder="e.g. 150 g chicken and 200 g cooked rice"></textarea>
 <div class="bar"><select id="mealSlot" aria-label="Log meal to"></select><button id="analyse">Check meal</button></div>
 <small>Unknown foods are checked on Open Food Facts.</small>
 <div id="mealPreview" aria-live="polite"></div>
@@ -2317,7 +2328,7 @@ body{background:#09151c!important}
 <small>Estimates for healthy adults. For pregnancy, breastfeeding, eating disorder history or medical conditions, get individual guidance instead. Saved in this browser.</small>
 <label>My goal<select name="goal"><option value="muscle">Build muscle + gain weight</option><option value="fat">Lose fat</option><option value="gain">Gain weight</option><option value="lose">Lose weight</option><option value="maintain">Maintain weight</option></select></label>
 <div class="cols">
-<label>Age (years)<input name="age" type="number" inputmode="numeric" required min="18" max="100"></label>
+<label>Age (years.months)<input name="age" type="text" inputmode="decimal" required placeholder="38.10"><small id="ageHint">38.10 = 38 years, 10 months</small></label>
 <label>Sex for estimate<select name="sex" required><option value="">Choose</option><option value="5">Male</option><option value="-161">Female</option></select></label>
 <label>Height (cm)<input name="cm" type="number" inputmode="decimal" step=".1" required min="120" max="230"></label>
 <label>Current kg<input name="kg" type="number" inputmode="decimal" step=".1" required min="35" max="300"></label>
@@ -2331,7 +2342,7 @@ body{background:#09151c!important}
 <label>Avoid foods or groups, separated by commas<input name="avoid" placeholder="e.g. dairy, eggs, beef, peanuts"></label>
 <label>Available foods • optional<input name="stock" placeholder="e.g. tofu, rice, bananas"></label>
 <small>Available foods get priority. Exclusions use names and common synonyms. Check labels and cross-contact yourself for allergies.</small>
-</details><div class="cols"><label>Daily calorie target<input name="kcal" type="number" inputmode="numeric" placeholder="Auto" min="1500" max="6500"></label><label>Manual protein (g)<input name="protein" type="number" inputmode="numeric" placeholder="Auto" min="20" max="300"></label></div>
+</details><div id="clinical" class="cols" hidden><label>Agreed kcal/day<input name="kcal" type="number" inputmode="numeric"  min="1500" max="6500"></label><label>Agreed protein (g)<input name="protein" type="number" inputmode="numeric"  min="20" max="300"></label></div>
 <output id="estimate"></output>
 <small>Mifflin–St Jeor × activity. A modest daily adjustment supports the goal. Saving applies these targets to training and rest days.</small>
 <button class="mint" style="width:100%" id="usePlan">Save my plan</button>
@@ -3871,7 +3882,13 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
             recalculateTotals();
             updateUI();
             performSearch('');
-            setInterval(checkAndResetIfNewDay, 60000);
+            let viewedDate=localDate();
+            function refreshDay(){
+                checkAndResetIfNewDay();
+                if(viewedDate!==localDate()){viewedDate=localDate();renderFuel()}
+            }
+            setInterval(refreshDay,60000);
+            document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshDay()});
         }
 
         // ── EVENT LISTENERS ───────────────────────────────────────────────────────────
@@ -3984,6 +4001,10 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
         const byPlan=id=>document.getElementById(id);
         let plan=null;
         try { plan=JSON.parse(localStorage.getItem('nos_plan1')); } catch {}
+        if(plan&&!plan.ageDate){
+            plan.ageDate=localDate();plan.ageMonths=parseAge(plan.age);
+            localStorage.setItem('nos_plan1',JSON.stringify(plan));
+        }
         const modes={
             muscle:['Build muscle + gain weight',100,1.7,'Pair regular protein-rich meals with progressive resistance training.'],
             fat:['Lose fat',-250,1.7,'Prioritise protein, vegetables and resistance training to help preserve muscle.'],
@@ -4112,6 +4133,52 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
                 afterMeal();
             };
         };
+        function parseAge(value){
+            const m=String(value).trim().match(/^(\d{2,3})(?:[.,](\d{1,2}))?$/);
+            if(!m||Number(m[1])<18||Number(m[1])>100||Number(m[2]||0)>12)return null;
+            return Number(m[1])*12+Number(m[2]||0);
+        }
+        function ageNow(p,today=localDate()){
+            const [y,m,d]=(p.ageDate||today).split('-').map(Number);
+            const [ty,tm,td]=today.split('-').map(Number);
+            const elapsed=(ty-y)*12+tm-m-Number(td<Math.min(d,new Date(ty,tm,0).getDate()));
+            const months=(p.ageMonths??parseAge(p.age))+Math.max(0,elapsed);
+            return {years:Math.floor(months/12),months:months%12};
+        }
+        function ageText(p){
+            const a=ageNow(p);
+            return a.years+'.'+String(a.months).padStart(2,'0');
+        }
+        function reviewWeight(p){
+            const dates=Object.keys(p.weights||{}).sort().reverse();
+            const last=dates[0],kg=p.weights[last];
+            if(!last)return 'Enter your current weight to start weekly reviews.';
+            if(p.care==='medical')return 'Keep your agreed targets. Review changes with your clinician.';
+            const baseline=dates.find(d=>d<=localDate(14)&&d>=localDate(28));
+            if(!baseline||!dates.some(d=>d<=localDate(5)&&d>=localDate(10)&&d<last&&d>baseline))return 'Keep your target for now. Three weekly weights give a better trend.';
+            const weeks=(Date.parse(last)-Date.parse(baseline))/604800000;
+            if(weeks<2)return 'Keep your target until you have two weeks of measurements.';
+            const rate=(kg-p.weights[baseline])/weeks/p.weights[baseline];
+            const trend='Average change '+((kg-p.weights[baseline])/weeks).toFixed(2)+' kg/week. ';
+            const gain=['muscle','gain'].includes(p.goal);
+            if(p.target&&(gain?kg>=p.target:kg<=p.target))return trend+'Scale target reached. Review your goal before changing portions.';
+            if(kg/(p.cm/100)**2<18.5||Math.abs(rate)>.01)return trend+'Check with a dietitian before changing your target.';
+            if(p.goal==='maintain')return trend+'Review persistent changes over several weeks.';
+            const delta=gain?(rate<.001?100:rate>.005?-100:0):(rate<-.0075?100:rate>=0?-100:0);
+            if(!delta)return trend+'Keep your current target.';
+            const bmr=10*kg+6.25*p.cm-5*ageNow(p).years+Number(p.sex);
+            const base=Math.round(bmr*p.activity),next=dailyGoal+delta;
+            if(next<Math.max(1500,bmr,base-500)||next>base+500||dailyGoal!==p.macros.cal)
+                return trend+'Review your measurements and targets with a dietitian.';
+            if((gain&&next<base)||(!gain&&next>base))return trend+'Review your goal and portions before adjusting.';
+            return trend+'If your log is complete and you consistently eat near your target, consider '+(delta>0?'adding':'reducing by')+' 100 kcal/day ('+next+' kcal total). Review again in two weeks.';
+        }
+        function showDaily(p){
+            const a=ageNow(p),left=Math.round(dailyGoal-totalCalories),shift=dailyGoal-p.base;
+            byPlan('daily').innerHTML='<div class="totals"><div>Eaten<b>'+Math.round(totalCalories)+'</b></div><div>Daily target<b>'+dailyGoal+'</b></div><div>'+(left<0?'Above':'Left')+'<b>'+Math.abs(left)+'</b></div></div><small>kcal · '+(p.care==='medical'?'Clinician target':shift===0?'Maintenance':Math.abs(shift)+' '+(shift>0?'above':'below')+' estimated maintenance')+' · Age '+a.years+' y '+a.months+' m</small>';
+            byPlan('checkin').innerHTML=weeklyCoach(p);
+        }
+
         function computePlan(){
             const f=pf.elements, g=f.goal.value;
             byPlan('delta').hidden=f.change.disabled=g==='maintain';
@@ -4122,11 +4189,19 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
             f.endKg.required=gaining&&!!f.byDate.value;
             if(g==='gain'&&f.endKg.value)byPlan('delta').hidden=f.change.disabled=true;
             if(!byPlan('optionalGoal').hidden&&byPlan('optionalGoal').querySelector(':invalid'))byPlan('optionalGoal').open=true;
+            const medical=f.care.value==='medical';
+            byPlan('clinical').hidden=f.kcal.disabled=f.protein.disabled=!medical;
             const p=Object.fromEntries(new FormData(pf));
+            const months=parseAge(p.age);
+            byPlan('ageHint').textContent=months?Math.floor(months/12)+' years, '+months%12+' months':'Enter years.months, e.g. 38.10';
+            const unchanged=plan&&months===parseAge(ageText(plan));
+            p.ageDate=unchanged?plan.ageDate:localDate();
+            p.ageMonths=unchanged?plan.ageMonths:months;
+            p.age=Math.floor(months/12);
             byPlan('paceNote').textContent=p.endKg&&p.kg?pace(p,+p.kg):'Optional. Dates do not automatically increase calories.';
             const msg=byPlan('estimate');
             byPlan('usePlan').disabled=true;
-            if(!pf.matches(':valid')){msg.textContent='Complete the fields above for your estimate.';return}
+            if(!months||!pf.matches(':valid')){msg.textContent='Complete the fields above for your estimate.';return}
             const [,adjust,factor]=modes[g], weight=+p.kg;
             if(p.endKg&&+p.endKg<=+p.kg){byPlan('optionalGoal').open=true;msg.textContent='Choose a target above your current weight.';return}
             if(p.care==='medical'&&(!p.kcal||!p.protein)){
@@ -4134,6 +4209,7 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
             }
             const same=plan&&plan.goal===g&&plan.change===p.change;
             p.weights={...plan?.weights};
+            if(!plan||+plan.kg!==weight)p.weights[localDate()]=weight;
             p.start=same?plan.start:weight;
             p.target=p.endKg?+p.endKg:g==='lose'?p.start-p.change:g==='gain'?p.start+Number(p.change):null;
             const bmr=10*weight+6.25*p.cm-5*p.age+Number(p.sex);
@@ -4154,6 +4230,7 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
         function editPlan(){
             pf.reset();byPlan('optionalGoal').open=false;byPlan('foodPrefs').open=false;
             if(plan)for(const el of pf.elements)if(el.name&&plan[el.name]!=null)el.value=plan[el.name];
+            if(plan)pf.elements.age.value=ageText(plan);
             computePlan();planBox.showModal();planBox.scrollTop=0;
         }
         pf.oninput=computePlan;
@@ -4266,22 +4343,11 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
             return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
         };
         function weeklyCoach(p){
-            const week=start=>Array.from({length:7},(_,i)=>p.weights?.[localDate(i+start)]).filter(Number.isFinite);
-            const a=week(0),b=week(7);
-            const mean=x=>x.reduce((s,v)=>s+v,0)/x.length;
-            let note='Log at least three mornings in each of two consecutive weeks. Use similar conditions. Water shifts can mask progress.';
-            if(a.length>=3&&b.length>=3){
-                const diff=mean(a)-mean(b),rate=diff/mean(b);
-                const growing=['gain','muscle'].includes(p.goal);
-                note='Weekly average '+mean(a).toFixed(1)+' kg vs '+mean(b).toFixed(1)+' kg ('+(diff>0?'+':'')+diff.toFixed(2)+' kg). ';
-                if(p.care==='medical')note+='Review this trend with your care team before changing portions.';
-                else if(growing)note+=rate<.001?'If this persists and you consistently meet your targets, consider adding a small snack (~100 kcal/day).':rate>.005?'Weight rose quickly. Hold off increasing portions and review the trend next week.':'Gradual gain. Keep portions steady and track strength.';
-                else if(p.goal==='maintain')note+='Review longer trends before changing portions.';
-                else note+=rate<-.0075?'Weight is dropping quickly. Review your intake and recovery with a dietitian.':rate<0?'Trend is downward. Watch energy and strength.':'Review consistency and recovery over several weeks before changing intake.';
-            }
-            const date=localDate();
-            return '<details id="weekly"><summary>Weekly check-in · '+a.length+' / 7 days</summary><small>'+note+'</small>'+
-                '<form id="weigh"><button>Save weight</button><input aria-label="Morning weight in kg" required name="mass" type="number" min="35" max="300" step=".1" inputmode="decimal" placeholder="kg today" value="'+escHtml(p.weights?.[date]??'')+'"></form><small>Updates today’s entry only. Edit your profile to recalculate targets.</small></details>';
+            const date=localDate(),last=Object.keys(p.weights||{}).sort().pop();
+            const due=!last||last<=localDate(7);
+            const note=reviewWeight(p);
+            return '<details id="weekly" '+(due?'open':'')+'><summary>'+(due?'Weekly check-in · What do you weigh today?':'Weight · '+p.weights[last]+' kg')+'</summary><small>'+note+'</small>'+
+                '<form id="weigh"><button>Save weight</button><input aria-label="Morning weight in kg" required name="mass" type="number" min="35" max="300" step=".1" inputmode="decimal" placeholder="kg today" value="'+escHtml(p.weights?.[date]??'')+'"></form><small>Weigh under similar conditions each week. Targets stay unchanged until you review them.</small></details>';
         }
         function coachReview(p){
             const splits=['Breakfast','Lunch','Dinner','Snacks'].map(meal=>[meal,Math.round(todaysLog.filter(x=>x.meal===meal).reduce((n,x)=>n+x.protein,0))]);
@@ -4323,7 +4389,8 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
             const box=byPlan('fuel');
             byPlan('quickEat').hidden=!plan;byPlan('brand').querySelector('button').hidden=!plan;
             const header='<button class="mint" onclick="editPlan()">'+(plan?'Edit plan':'Set up')+'</button><div class="cap">Your nutrition coach</div>';
-            if(!plan){box.innerHTML=header+'<h3>Start with your goal</h3><small>Enter your daily calorie target or leave it on Auto. Then tell me what you ate and I’ll suggest your next serving.</small>';return}
+            if(!plan){box.innerHTML=header+'<h3>Start with your goal</h3><small>I’ll estimate your target from your age, size, activity and goal. Then tell me what you ate and I’ll suggest your next serving.</small>';return}
+            showDaily(plan);
             const {season,fresh,ideas}=suggestions(),p=plan;
             const left=Math.round(dailyGoal-totalCalories),gap=Math.max(0,Math.round(proteinGoal-totalProtein));
             const latest=Object.keys(p.weights||{}).sort().pop();
@@ -4350,7 +4417,7 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
                 (unavailable.size?'<small>Unavailable today · '+[...unavailable].map(k=>portions[k][0]).join(', ')+'</small><button id="undoSwap">Reset swaps</button>':'')+
                 '<details><summary>Progress &amp; coaching</summary><small>'+escHtml(goal)+'</small><p>'+Math.round(totalCalories)+' / '+dailyGoal+' kcal · '+Math.round(totalProtein)+' / '+proteinGoal+' g protein'+(unknownProtein?' (partial)':'')+'</p>'+
                 (m?'<small>Suggested plate · '+m.calories+' kcal · '+m.protein+' g protein · '+m.fibre+' g fibre · '+m.sat+' g saturated fat</small>':'')+
-                '<small>'+tip+'</small>'+coachReview(p)+heartCoach(p)+weeklyCoach(p)+'<small>'+season+' in Toowoomba · '+fresh.map(k=>portions[k][0]).join(', ')+'</small></details>';
+                '<small>'+tip+'</small>'+coachReview(p)+heartCoach(p)+'<small>'+season+' in Toowoomba · '+fresh.map(k=>portions[k][0]).join(', ')+'</small></details>';
             if(m)byPlan('swap').onclick=()=>byPlan('unavailable').hidden=!byPlan('unavailable').hidden;
             box.querySelectorAll('[data-skip]').forEach(btn=>btn.onclick=()=>{
                 unavailable.add(btn.dataset.skip);saveSwaps();renderFuel();
@@ -4359,9 +4426,9 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
             if(byPlan('serveMode'))byPlan('serveMode').onchange=e=>{serveMode=e.target.value;renderFuel()};
             byPlan('weigh').onsubmit=e=>{
                 e.preventDefault();
-                p.weights[localDate()]=Number(e.target.elements.mass.value);
+                p.kg=p.weights[localDate()]=Number(e.target.elements.mass.value);
                 localStorage.setItem('nos_plan1',JSON.stringify(p));renderFuel();
-                byPlan('weekly').parentElement.open=true;byPlan('weekly').open=true;
+                byPlan('weekly').open=true;
             };
             box.querySelectorAll('[data-food]').forEach(btn=>btn.onclick=()=>{
                 const m=ideas[btn.dataset.food];
