@@ -6,10 +6,10 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#050816">
-    <title>Nutrition OS • Strength & nutrition coach</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <title>Muscle Coach</title>
+    <meta name="apple-mobile-web-app-title" content="Muscle Coach">
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=meal1">
+    <link rel="icon" type="image/png" href="./apple-touch-icon.png?v=meal1">
     <style>
         :root {
             /* ── Unified dark navy-to-indigo surface system */
@@ -2299,8 +2299,8 @@ body{background:#09151c!important}
 #profile select,#profile input{max-width:100%}
 </style>
 <header id="brand">
-<svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true"><rect width="48" height="48" rx="16" fill="#94efd1"/><path d="M11 24a13 13 0 0 0 26 0Z" fill="#123933"/><path d="M23 22Q21 10 35 9Q35 21 23 22M21 22Q12 22 12 13Q21 13 21 22" fill="#256453"/><path d="M19 38h10" stroke="#123933" stroke-width="3" stroke-linecap="round"/></svg>
-<div>Nutrition coach<small id="goalName">Daily food plan</small></div>
+<img src="./apple-touch-icon.png?v=meal1" width="48" height="48" style="border-radius:14px" alt="">
+<div>Muscle Coach<small id="goalName">Daily food plan</small></div>
 <button onclick="editPlan()">Edit goal</button></header>
 <style>
 #daily,#checkin{color:#c1d5db;font-size:14px}
@@ -2312,7 +2312,7 @@ body{background:#09151c!important}
 #weekly[open]{border-color:#94efd1}
 #weekly summary{cursor:pointer}
 #weigh button{background:#94efd1;border:none;padding:12px;border-radius:12px;color:#10332b;font-weight:bold;float:right}
-</style><div id="daily"></div><div id="checkin"></div>
+</style><div id="checkin"></div>
 <section id="quickEat">
 <b>What did you eat?</b>
 <textarea id="mealText" rows="2" aria-label="Foods and quantities" placeholder="e.g. 150 g chicken and 200 g cooked rice"></textarea>
@@ -2321,6 +2321,20 @@ body{background:#09151c!important}
 <div id="mealPreview" aria-live="polite"></div>
 </section>
 <section id="fuel"></section>
+<details id="metrics" hidden><summary>Daily totals</summary><div id="daily"></div></details>
+<style>
+#metrics{padding:12px;color:#c8e8e1}#metrics summary{cursor:pointer;margin-bottom:8px}
+#fuel #completeDiet{margin:6px 0;width:100%;background:#203d45;color:#b8fbe1}
+#profile #point{font:700 24px system-ui;width:48px;flex:none;background:#93efd3;color:#09242e}
+#choices{display:flex;gap:4px;margin:12px 0}
+#fuel #choices button{flex:1;background:#0c1c26;padding:5px;font-size:13px;border:1px solid #34515a}
+#fuel #choices [aria-pressed=true]{background:#99efd8;color:#0b302a}
+#fuel #pantry{margin:8px 0;padding:6px 0;border:none}
+#pantry summary{color:#9cebd6;font-size:14px}
+#kitchen{display:block;width:100%;font:16px system-ui;color:white;background:#0b1922;border:1px solid #386066;border-radius:12px;padding:12px;margin-top:10px}
+#fuel .impact{color:#fdd781;margin:8px 0;font-size:14px}
+#checkin summary{font-size:15px;font-weight:650}
+</style>
 <dialog id="profile">
 <form id="planForm">
 <button type="button" style="float:right" onclick="this.closest('dialog').close()">Cancel</button>
@@ -2328,9 +2342,10 @@ body{background:#09151c!important}
 <small>Estimates for healthy adults. For pregnancy, breastfeeding, eating disorder history or medical conditions, get individual guidance instead. Saved in this browser.</small>
 <label>My goal<select name="goal"><option value="muscle">Build muscle + gain weight</option><option value="fat">Lose fat</option><option value="gain">Gain weight</option><option value="lose">Lose weight</option><option value="maintain">Maintain weight</option></select></label>
 <div class="cols">
-<label>Age in years<input name="age" type="number" inputmode="numeric" min="18" max="100" step="1" required placeholder="38"></label>
-<label>Extra months<select name="months"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option></select></label>
-<small id="ageHint" style="grid-column:1/-1">For 38 years and 10 months, enter 38 and select 10.</small>
+<div style="grid-column:1/-1"><label for="yearAge">Age · years.months</label>
+<div style="display:flex;gap:8px"><input style="margin:0" name="age" id="yearAge" type="text" inputmode="decimal" required placeholder="38.10">
+<button type="button" id="point" aria-label="Insert decimal point">.</button></div>
+<small id="ageHint">For 38 years and 10 months, type 38, tap . then 10</small></div>
 <label>Sex for estimate<select name="sex" required><option value="">Choose</option><option value="5">Male</option><option value="-161">Female</option></select></label>
 <label>Height (cm)<input name="cm" type="number" inputmode="decimal" step=".1" required min="120" max="230"></label>
 <label>Current kg<input name="kg" type="number" inputmode="decimal" step=".1" required min="35" max="300"></label>
@@ -2361,7 +2376,7 @@ body{background:#09151c!important}
             </div>
             <div id="todayLogContainer"></div>
         </div>
-</details><details id="tools"><summary>More tools</summary><details id="numbers"><summary>Daily totals &amp; manual goals</summary>
+</details><details id="tools" hidden><summary>More tools</summary><details id="numbers"><summary>Daily totals &amp; manual goals</summary>
         <!-- HERO SECTION -->
         <div class="hero-section">
             <div class="hero-greeting">Good day</div>
@@ -3164,7 +3179,7 @@ ${isMassBase ? `<div class="gram-row" style="display:none;"><input type="number"
             recentFoods.unshift({ ...fd, isRecent: true });
             if (recentFoods.length > 20) recentFoods.pop();
             localStorage.setItem('nos_recent', JSON.stringify(recentFoods));
-            todaysLog.push({ name: fd.name, calories: Math.round(fd.calories * qty), protein: Math.round((fd.protein || 0) *
+            todaysLog.push({ name: fd.name, parts:qty===1?fd.parts:undefined, calories: Math.round(fd.calories * qty), protein: Math.round((fd.protein || 0) *
                     qty * 10) / 10, carbs: Math.round((fd.carbs || 0) * qty * 10) / 10, fat: Math.round((fd.fat || 0) *
                     qty * 10) / 10, serving: servingOverride || (qty !== 1 ? `${qty}× ${fd.serving}` : fd.serving),
                 meal: document.getElementById('activeMealSelector').value, timestamp: new Date().toLocaleTimeString([],
@@ -3661,7 +3676,7 @@ self.addEventListener('fetch', e => {
             recentFoods.unshift({ ...fd, isRecent: true });
             if (recentFoods.length > 20) recentFoods.pop();
             localStorage.setItem('nos_recent', JSON.stringify(recentFoods));
-            todaysLog.push({ name: fd.name, calories: Math.round(fd.calories * qty), protein: Math.round((fd.protein || 0) *
+            todaysLog.push({ name: fd.name, parts:qty===1?fd.parts:undefined, calories: Math.round(fd.calories * qty), protein: Math.round((fd.protein || 0) *
                     qty * 10) / 10, carbs: Math.round((fd.carbs || 0) * qty * 10) / 10, fat: Math.round((fd.fat || 0) *
                     qty * 10) / 10, serving: servingOverride || (qty !== 1 ? `${qty}× ${fd.serving}` : fd.serving),
                 meal: document.getElementById('activeMealSelector').value, timestamp: new Date().toLocaleTimeString([],
@@ -4040,7 +4055,7 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
             const grams=unit==='kg'?1000*count:count;
             const aliases={rice:'white rice cooked','cooked rice':'white rice cooked',chicken:'chicken breast cooked','chicken breast':'chicken breast cooked',dal:'lentils cooked',dhal:'lentils cooked',egg:'egg whole',eggs:'egg whole',bananas:'banana',oats:'oats'};
             const key=aliases[q]||q;
-            const basic=Object.values(portions).map(([name,g,calories,protein,carbs,fat,tags])=>({
+            const basic=Object.values(portions).filter(r=>!['Skim milk','White rice'].includes(r[0])).map(([name,g,calories,protein,carbs,fat,tags])=>({
                 name:name+(/cooked|steamed|boiled|roasted/.test(tags)?' (cooked)':''),serving:g+'g',calories,protein,carbs,fat
             }));
             // Illustrative curry with roughly half cooked lamb and half gravy per edible 100 g.
@@ -4066,6 +4081,10 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
         }
         byPlan('analyse').onclick=async()=>{
             const seq=++requestNumber;
+            if(plan?.macros&&/^i have\s/i.test(entry.value.trim())){
+                updateKitchen(entry.value,true);entry.value='';preview.textContent='Kitchen list updated. No food logged.';
+                byPlan('fuel').scrollIntoView({block:'start'});return;
+            }
             const only=entry.value.trim().match(/^(?:i (?:ate|had) )?(\d{1,4})\s*(?:kcal|calories|cals?)?$/i);
             if(only&&Number(only[1])>0){
                 const calories=Number(only[1]),btn=document.createElement('button');
@@ -4167,6 +4186,11 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
             if(p.goal==='maintain')return trend+'Review persistent changes over several weeks.';
             const delta=gain?(rate<.001?100:rate>.005?-100:0):(rate<-.0075?100:rate>=0?-100:0);
             if(!delta)return trend+'Keep your current target.';
+            const week=Object.entries(p.completeDays||{}).filter(([d,x])=>d>=localDate(6)&&d<=localDate()&&x.cal>0);
+            if(week.length>=3){
+                const average=week.reduce((v,[,x])=>v+x.cal,0)/week.length;
+                if(Math.abs(average-dailyGoal)>100)return trend+'Your recorded intake differs from your plan. Follow the portion adjustment in your usual diet before changing your target.';
+            }
             const bmr=10*kg+6.25*p.cm-5*ageNow(p).years+Number(p.sex);
             const base=Math.round(bmr*p.activity),next=dailyGoal+delta;
             if(next<Math.max(1500,bmr,base-500)||next>base+500||dailyGoal!==p.macros.cal)
@@ -4193,8 +4217,8 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
             const medical=f.care.value==='medical';
             byPlan('clinical').hidden=f.kcal.disabled=f.protein.disabled=!medical;
             const p=Object.fromEntries(new FormData(pf));
-            const months=parseAge(p.age+'.'+p.months);
-            byPlan('ageHint').textContent=months?Math.floor(months/12)+' years, '+months%12+' months':'Enter years and choose months separately.';
+            const months=parseAge(p.age);
+            byPlan('ageHint').textContent=months?Math.floor(months/12)+' years, '+months%12+' months':'Type 38, tap . then 10 for 38 years and 10 months.';
             const unchanged=plan&&months===parseAge(ageText(plan));
             p.ageDate=unchanged?plan.ageDate:localDate();
             p.ageMonths=unchanged?plan.ageMonths:months;
@@ -4206,10 +4230,11 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
             const [,adjust,factor]=modes[g], weight=+p.kg;
             if(p.endKg&&+p.endKg<=+p.kg){byPlan('optionalGoal').open=true;msg.textContent='Choose a target above your current weight.';return}
             if(p.care==='medical'&&(!p.kcal||!p.protein)){
-                p.weights={...plan?.weights};p.start=weight;p.macros=null;
+                p.weights={...plan?.weights};p.usePantry=!!(plan?.usePantry&&p.stock);p.completeDays=plan?.completeDays||{};p.start=weight;p.macros=null;
                 msg.textContent='You can save and log food now. Personalised recommendations wait for both agreed targets.';
                 byPlan('usePlan').disabled=false;return p;
             }
+            p.usePantry=!!(plan?.usePantry&&p.stock);p.completeDays=plan?.completeDays||{};
             const same=plan&&plan.goal===g&&plan.change===p.change;
             p.weights={...plan?.weights};
             if(!plan||!plan.macros||+plan.kg!==weight)p.weights[localDate()]=weight;
@@ -4233,9 +4258,16 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
         function editPlan(){
             pf.reset();byPlan('optionalGoal').open=false;byPlan('foodPrefs').open=false;
             if(plan)for(const el of pf.elements)if(el.name&&plan[el.name]!=null)el.value=plan[el.name];
-            if(plan){const age=ageNow(plan);pf.elements.age.value=age.years;pf.elements.months.value=age.months}
+            if(plan)pf.elements.age.value=ageText(plan);
             computePlan();planBox.showModal();planBox.scrollTop=0;
         }
+        byPlan('point').onmousedown=e=>e.preventDefault();
+        byPlan('point').onclick=()=>{
+            const el=pf.elements.age;
+            el.focus();
+            el.value=el.value.split(/[.,]/)[0]+'.';
+            el.setSelectionRange(el.value.length,el.value.length);computePlan();
+        };
         pf.oninput=computePlan;
         pf.onsubmit=e=>{
             e.preventDefault();
@@ -4248,6 +4280,7 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
         };
         // Portions are approximate edible weights. Energy, protein, carbs and fat per listed portion.
         const portions={
+            white:['White rice',150,195,4,42,0.5,'grain cooked'],milk:['Skim milk',200,70,7,10,0.2,'dairy milk'],
             chicken:['Chicken breast',120,198,37,0,4,'meat poultry cooked'],
             fish:['Salmon',120,247,26,0,15,'fish seafood cooked'],
             tofu:['Firm tofu',150,216,25,4,13,'soy soya soybean legumes'],
@@ -4273,7 +4306,7 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
         };
         // Approximate fibre and saturated fat in grams per portion, not whole-diary totals.
         const quality={
-            chicken:[0,1.2],fish:[0,3],tofu:[3,1.8],beans:[11,0.4],lentils:[14,0.1],
+            white:[0.6,0.1],milk:[0,0.1],chicken:[0,1.2],fish:[0,3],tofu:[3,1.8],beans:[11,0.4],lentils:[14,0.1],
             rice:[2.5,0.3],greens:[3.3,0.1],eggs:[0,3.3],avocado:[4.7,1.5],yoghurt:[0,2.6],
             oats:[5,0.6],nuts:[1.2,2],banana:[3,0.1],apple:[3.6,0],mango:[2.4,0.1],
             orange:[3.6,0],berry:[3,0],melon:[0.8,0],pear:[5,0],carrot:[2.8,0],pumpkin:[2,0],tomato:[1.5,0]
@@ -4291,7 +4324,7 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
             const medical=plan.care==='medical';
             const small=!medical&&serveMode==='snack';
             const gaining=['muscle','gain'].includes(plan.goal);
-            const limit=small?250:gaining?650:550;
+            const limit=small?250:serveMode==='quick'?400:gaining?650:550;
             const budget=Math.min(left,limit);
             const proteinBehind=!todaysLog.some(x=>x.name==='Energy only')&&totalProtein/proteinGoal<totalCalories/dailyGoal-.08;
             const missing=['Breakfast','Lunch','Dinner'].filter((m,i)=>new Date().getHours()>=[11,15,21][i]&&!todaysLog.some(x=>x.meal===m));
@@ -4302,6 +4335,42 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
                 (proteinBehind?'Protein is lagging relative to calories. Prioritise a protein-rich serving.':
                  gaining&&left>limit?'Spread the remaining energy across meals or snacks.':'Choose a portion that suits your hunger.');
             return {budget,protein,small,medical,tip,proteinBehind};
+        }
+        const styles={meal:'Meal',quick:'Quick snack',veg:'Vegetarian'};
+        const quickRecipes=['eggs banana milk','oats banana nuts','milk oats banana','yoghurt oats banana','yoghurt berry oats','apple nuts','banana nuts','eggs avocado','tofu carrot','beans carrot','milk banana','yoghurt banana','yoghurt','banana','oats','nuts','apple','avocado','milk'];
+        const pantryAliases={
+            chicken:['chicken','chicken breast'],fish:['salmon'],tofu:['tofu'],beans:['chickpea','garbanzo','chana'],
+            lentils:['lentil','dal','dhal'],rice:['brown rice'],white:['rice','white rice','basmati rice'],
+            greens:['broccoli'],eggs:['egg'],avocado:['avocado','avo'],yoghurt:['yoghurt','yogurt'],
+            milk:['milk','skim milk'],oats:['oat','oatmeal'],nuts:['peanut butter'],banana:['banana'],apple:['apple'],
+            mango:['mango'],orange:['orange'],berry:['strawberry','strawberrie'],melon:['watermelon'],pear:['pear'],
+            carrot:['carrot'],pumpkin:['pumpkin'],tomato:['tomato','tomatoe']
+        };
+        function pantryKeys(text){
+            const keys=new Set();
+            const terms=text.toLowerCase().replace(/\bi have\b/g,'').split(/[,;+\n]|\band\b/);
+            for(const raw of terms){
+                const term=raw.trim().replace(/s$/,'');
+                if(!term)continue;
+                const matches=Object.entries(pantryAliases).flatMap(([key,aliases])=>aliases.filter(a=>(' '+term+' ').includes(' '+a+' ')).map(a=>[key,a.length]));
+                if(matches.length)keys.add(matches.sort((a,b)=>b[1]-a[1])[0][0]);
+            }
+            return keys;
+        }
+        function pantryPanel(p){
+            return '<details id="pantry"><summary>'+(p.usePantry?'Using my foods · Edit':'What’s in my kitchen?')+'</summary>'+
+                '<form id="pantryForm"><input id="kitchen" aria-label="Available foods" placeholder="Chicken, rice, eggs, milk and bananas" value="'+escHtml(p.stock||'')+'">'+
+                '<small>Separate foods with commas. Only recognised foods will be used. Check preparation and allergy labels.</small>'+
+                '<button class="mint">Use only these foods</button></form></details>'+
+                (p.usePantry?'<small>Recognised · '+([...pantryKeys(p.stock)].map(k=>portions[k][0]).join(', ')||'No matches')+'</small><button id="allFoods">Use all allowed foods</button>':'');
+        }
+        function updateKitchen(value,strict){
+            plan.stock=value.trim();plan.usePantry=strict&&!!plan.stock;
+            localStorage.setItem('nos_plan1',JSON.stringify(plan));serveMode='meal';renderFuel();
+        }
+        function mealChoices(p){
+            if(p.care==='medical')return '';
+            return '<div id="choices">'+Object.entries(styles).map(([id,label])=>'<button data-style="'+id+'" aria-pressed="'+(serveMode===id)+'">'+label+'</button>').join('')+'</div>';
         }
         function suggestions(){
             const month=Number(new Intl.DateTimeFormat('en',{timeZone:'Australia/Brisbane',month:'numeric'}).format(new Date()));
@@ -4316,16 +4385,21 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
                 return text.includes(x)||x.split(/\s+/).some(word=>word.length>2&&word===id);
             });
             if(swapDate!==localDate()){swapDate=localDate();unavailable.clear();serveMode="meal"}
-            const allowed=id=>!unavailable.has(id)&&!match(id,avoid)&&allowedChoice(id,plan);
+            const kitchen=pantryKeys(plan.stock||'');
+            const allowed=id=>!unavailable.has(id)&&!match(id,avoid)&&allowedChoice(id,plan)&&(!plan.usePantry||kitchen.has(id));
+            const usable=id=>allowed(id)&&(serveMode!=='veg'||!['chicken','fish'].includes(id));
             const left=dailyGoal-totalCalories,need=Math.max(0,proteinGoal-totalProtein);
             const ideas=[];
             const {budget,small,proteinBehind,medical}=servingPlan();
-            for(const recipe of [...recipes,...new Set([...fresh,'banana',...Object.keys(portions).filter(k=>match(k,stock))])]){
+            const expanded=[...recipes,'chicken rice','eggs rice','fish rice','tofu rice','beans rice','lentils rice','chicken rice carrot','eggs rice greens','eggs avocado','eggs tomato','tofu tomato','milk oats banana'];
+            const menu=serveMode==='quick'?quickRecipes:[...expanded,...expanded.filter(x=>x.includes('rice')).map(x=>x.replace('rice','white'))];
+            const fallback=serveMode==='quick'?[]:[...fresh,'banana',...kitchen,...(left<300?['yoghurt','oats','chicken','rice','lentils','tofu','avocado','beans']:[])];
+            for(const recipe of new Set([...menu,...fallback])){
                 const ids=recipe.split(' ');
-                if(!ids.every(allowed))continue;
+                if(!ids.every(usable))continue;
                 const base=ids.map(k=>portions[k]);
                 const cooked=ids.length>=2&&base.every(r=>/cooked|steamed|boiled|roasted/.test(r[6]));
-                const scale=cooked&&plan.care!=='medical'?Math.min(1.5,500/base.reduce((a,r)=>a+r[1],0),budget/base.reduce((a,r)=>a+r[2],0)):1;
+                const scale=(cooked||ids.length===1&&left<300||serveMode==='quick'||serveMode==='veg'||plan.usePantry)&&plan.care!=='medical'?Math.min(1.5,500/base.reduce((a,r)=>a+r[1],0),budget/base.reduce((a,r)=>a+r[2],0)):1;
                 if(scale<.4)continue;
                 const factors=base.map(r=>Math.floor(r[1]*scale)/r[1]);
                 const rows=base.map((r,j)=>r.map((v,i)=>i>0&&i<6?v*factors[j]:v));
@@ -4340,12 +4414,18 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
                         const room=Math.max(0,target-eaten);
                         return score+k*(Math.min(room,amount)*Math.max(0,totalCalories/dailyGoal-eaten/target)-Math.max(0,amount-room)*1.5);
                     },0);
-                const score=balance+(stock.length&&have===ids.length?450:0)+(cooked&&!small?180:0)+Math.min(need,protein,small?20:35)*(proteinBehind?15:4)-Math.abs(budget-calories)+Math.min(9,fibre)*8-sat*12+have*95+Math.min(need,protein,proteinGoal/4)*8-Math.abs(budget-calories)*.45+ids.filter(k=>fresh.includes(k)).length*25;
-                const serving=rows.map(r=>Math.round(r[1])+' g '+r[0]+(/cooked|steamed|boiled|roasted/.test(r[6])?' (cooked)':'')).join(' + ');
+                const goalBonus=medical?0:({
+                    muscle:Math.min(need,protein,35)*5,
+                    gain:calories/base.reduce((n,r)=>n+r[1],0)*45,
+                    fat:Math.min(need,protein,35)*6+Math.min(fibre,10)*4,
+                    lose:Math.min(fibre,12)*10+rows.reduce((n,r)=>n+r[1],0)*.1
+                }[plan.goal]||0);
+                const score=goalBonus+(ids.length>1?50:0)+(left<300&&left-calories<=5?450:0)+balance+(stock.length&&have===ids.length?450:0)+(cooked&&!small?180:0)+Math.min(need,protein,small?20:35)*(proteinBehind?15:4)-Math.abs(budget-calories)+Math.min(9,fibre)*8-sat*12+have*95+Math.min(need,protein,proteinGoal/4)*8-Math.abs(budget-calories)*.45+ids.filter(k=>fresh.includes(k)).length*25;
+                const serving=rows.map(r=>Math.round(r[1])+(r[0]==='Skim milk'?' ml ':' g ')+r[0]+(/cooked|steamed|boiled|roasted/.test(r[6])?' (cooked)':'')).join(' + ');
                 const parts=rows.map((r,j)=>({id:ids[j],label:r[0],grams:Math.round(r[1]),prep:/cooked|steamed|boiled|roasted/.test(r[6])?'Cooked weight':ids[j]==='oats'?'Dry weight':'Ready to eat'}));
                 ideas.push({parts,name:rows.map(r=>r[0]).join(' + '),serving,calories,protein,carbs:sum(4),fat:sum(5),score,have,fibre,sat});
             }
-            return {season,fresh:fresh.filter(allowed),ideas:ideas.sort((a,b)=>b.score-a.score)};
+            return {allowed,season,fresh:fresh.filter(allowed),ideas:ideas.sort((a,b)=>b.score-a.score)};
         }
                 function localDate(ago=0){
             const d=new Date();d.setDate(d.getDate()-ago);
@@ -4377,16 +4457,6 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
                 '<small>Carbs '+Math.round(totalCarbs)+' / '+carbsGoal+' g · Fat '+Math.round(totalFat)+' / '+fatGoal+' g · Water '+waterCount*mlPerGlass+' mL</small>'+
                 '<small>'+(produce?'Fruit or vegetables detected. Vary colours across meals.':'I didn’t recognise produce in your log. Include a fruit or vegetable if missing.')+' Food names cannot confirm fibre or micronutrient adequacy.</small></details>';
         }
-        function heartCoach(p){
-            const gain=['muscle','gain'].includes(p.goal)&&p.care!=='medical';
-            const examples=[['oats','25 g dry rolled oats · 95 kcal'],['avocado','60 g avocado · 96 kcal'],['beans','60 g cooked chickpeas · 98 kcal'],['lentils','85 g cooked lentils · 99 kcal']];
-            const choices=examples.filter(([k])=>allowedChoice(k,p)).map(([,text])=>text);
-            return '<details><summary>Heart & blood sugar'+(gain?' · Small steps':'')+'</summary>'+
-                '<small>Pair high-fibre carbohydrates with protein. Choose whole fruit over juice and water over sugary drinks. Choose unsaturated fats in place of saturated fats. Increase fibre gradually.</small>'+
-                (gain?'<small>Current plan '+Math.round(dailyGoal-p.base)+' kcal/day relative to estimated maintenance. The default gain plan already includes 100 extra kcal. Review 2–3 weeks of consistent eating and weight trends before considering another 50–100 kcal/day. Change one portion at a time.</small>'+
-                (choices.length?'<small>One example portion, not all together • '+choices.join(' or ')+'</small>':''):'')+
-                '<small>Fibre and saturated fat are rough estimates for suggested portions only. Existing diary items lack complete sugar, fibre and saturated fat data. Blood glucose and cholesterol require actual measurements.</small></details>';
-        }
         function allowedChoice(id,p){
             return !p.avoid.toLowerCase().split(/[,;\n]+/).map(x=>x.trim().replace(/s$/,'')).filter(Boolean).some(x=>{
                 const text=[id,portions[id][0],portions[id][6]].join(' ').toLowerCase();
@@ -4417,25 +4487,72 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
                     if(food)lines.push(label+' above goal. Next time, try '+(less?less+' g less ':'a smaller portion of ')+escHtml(food.name)+'.');
                 }else if(m&&target-eaten>target*.1&&eaten/target<totalCalories/dailyGoal-.05){
                     const best=m.parts.map(x=>({...x,value:portions[x.id][index]*x.grams/portions[x.id][1]})).sort((a,b)=>b.value-a.value)[0];
-                    if(best.value>=2)lines.push(best.grams+' g '+best.label+' on this plate adds about '+Math.round(best.value)+' g '+label.toLowerCase()+'.');
+                    if(best.value>=2)lines.push(best.grams+(best.id==='milk'?' ml ':' g ')+best.label+' on this plate adds about '+Math.round(best.value)+' g '+label.toLowerCase()+'.');
                 }
             }
             return lines.length?'<small>'+lines.join('<br>')+'</small>':'';
         }
+        // Only user-confirmed days count towards a usual-intake comparison.
+        function dietChange(p,allowed){
+            if(p.care==='medical')return '';
+            const today=localDate(),days=p.completeDays||{};
+            const confirmed=days[today]?.cal===Math.round(totalCalories);
+            const entries=Object.entries(days).filter(([d,x])=>d>=localDate(6)&&d<=today&&(d!==today||confirmed)&&x.cal>0);
+            const button=todaysLog.length?'<button id="completeDiet">'+(confirmed?'Reopen today’s diary':'I’ve logged my full day')+'</button>':'';
+            if(!entries.length)return '<small>After your last meal, mark today complete to compare your usual portions with your goal.</small>'+button;
+            const average=Math.round(entries.reduce((s,[,x])=>s+x.cal,0)/entries.length);
+            const diff=dailyGoal-average;
+            const sign=diff>0?'more':'less';
+            const summary='<div class="cap" style="margin-top:18px">Your usual diet · '+entries.length+' of 7 days</div><small>'+average+' kcal/day vs '+dailyGoal+' goal'+(entries.length<7?' · Early estimate':'')+'</small>';
+            if(Math.abs(diff)<40)return summary+'<b>Keep your portions steady.</b>'+button;
+            const step=Math.min(100,Math.abs(diff));
+            const foods=entries.flatMap(([,x])=>x.foods);
+            let change='';
+            if(diff<0){
+                const item=foods.filter(x=>x.g>=20&&x.kcal>=40).sort((a,b)=>{
+                    const priority=x=>x.kcal+(/rice|pasta|bread|oil|butter/i.test(x.name)?1000:0);
+                    return priority(b)-priority(a);
+                })[0];
+                if(item){
+                    const g=Math.floor(Math.min(item.g*.25,step*item.g/item.kcal));
+                    change='Next time, try '+g+' g less '+escHtml(item.name)+' ('+item.g+' → '+(item.g-g)+' g, about '+Math.round(g*item.kcal/item.g)+' kcal less).';
+                }else change='Try a slightly smaller portion next time. Log grams for a specific amount.';
+            }else{
+                const keys=['chicken','tofu','yoghurt','lentils','rice','white','beans','oats','avocado','banana'].filter(allowed);
+                const k=keys.find(id=>foods.some(x=>x.name.toLowerCase().includes(portions[id][0].toLowerCase())))||keys[0];
+                if(k){
+                    const [name,g,cal,,,,tags]=portions[k],extra=Math.round(step*g/cal);
+                    const previous=foods.filter(x=>x.g>0&&x.name.toLowerCase().includes(name.toLowerCase()));
+                    const usual=previous.length?Math.round(previous.reduce((n,x)=>n+x.g,0)/previous.length):0;
+                    change=(usual?'Usual serving '+usual+' g → '+(usual+extra)+' g. ':'')+'Try '+extra+' g more '+name+(/cooked/.test(tags)?' (cooked)':'')+' · about '+Math.round(extra*cal/g)+' kcal extra.';
+                }
+            }
+            return summary+'<b>Gap · '+Math.abs(diff)+' kcal '+sign+' per day</b><small>'+change+' Start with one small change. Review your weekly trend before adjusting again.</small>'+button;
+        }
+        function toggleDay(){
+            const days=plan.completeDays||={},date=localDate(),cal=Math.round(totalCalories);
+            if(days[date]?.cal===cal)delete days[date];
+            else days[date]={cal,foods:todaysLog.flatMap(x=>Array.isArray(x.parts)&&x.parts.length?x.parts.map(({id,grams})=>{
+                const [name,size,energy]=portions[id];
+                return {name,g:id==='milk'?0:grams,kcal:Math.round(energy*grams/size)};
+            }):({name:x.name,kcal:x.calories,g:Number(x.serving?.match(/^(\d+(?:\.\d+)?)\s*g$/i)?.[1]||0)}))};
+            plan.completeDays=Object.fromEntries(Object.entries(days).filter(([d])=>d>=localDate(6)));
+            localStorage.setItem('nos_plan1',JSON.stringify(plan));renderFuel();
+        }
         function renderFuel(){
             slot.value=byPlan('activeMealSelector').value;
-            const box=byPlan('fuel');byPlan('numbers').hidden=!plan?.macros;document.querySelector('.mode-toggle-row').hidden=!plan?.macros;
+            byPlan('metrics').hidden=!plan?.macros;const box=byPlan('fuel');byPlan('numbers').hidden=!plan?.macros;document.querySelector('.mode-toggle-row').hidden=!plan?.macros;
             byPlan('quickEat').hidden=false;byPlan('brand').querySelector('button').hidden=!plan;
             const header='<button class="mint" onclick="editPlan()">'+(plan?'Edit plan':'Set up my goal')+'</button>';
             if(!plan?.macros){
-                byPlan('daily').innerHTML='<small>Today · '+Math.round(totalCalories)+' kcal logged</small>'+foodTotals(plan);
+                byPlan('metrics').hidden=false;byPlan('daily').innerHTML='<small>Today · '+Math.round(totalCalories)+' kcal logged</small>'+foodTotals(plan);
                 byPlan('checkin').replaceChildren();
                 byPlan('goalName').textContent=plan?modes[plan.goal][0]:'Food diary';
                 box.innerHTML='<h3>'+(plan?'Diary saved':'Want meal suggestions?')+'</h3><small>'+(plan?'Keep logging food. Add agreed targets when available.':'Set your goal for personalised portions. No calorie or protein entry needed.')+'</small>'+header;
                 return;
             }
             showDaily(plan);byPlan('daily').insertAdjacentHTML('beforeend',foodTotals(plan));
-            const {season,fresh,ideas}=suggestions(),p=plan;
+            const {allowed,season,fresh,ideas}=suggestions(),p=plan;
             const left=Math.round(dailyGoal-totalCalories),gap=Math.max(0,Math.round(proteinGoal-totalProtein));
             const latest=Object.keys(p.weights||{}).sort().pop();
             const goal=p.endKg?pace(p,latest?p.weights[latest]:+p.kg)+(p.goal==='muscle'?' · '+p.change+' kg muscle goal tracked separately from scale weight':''):p.target!==null?Number(p.kg)+' → '+p.target.toFixed(1)+' kg':p.goal==='maintain'?p.kg+' kg':p.change+' kg '+p.goal+' goal • scale weight alone cannot measure this';
@@ -4450,24 +4567,30 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
                 'Spread your food across the day. Start with one serving.';
             byPlan('goalName').textContent=modes[p.goal][0];
             const rows=m?m.parts.map(({id,grams,label,prep})=>
-                '<div class="dish"><span>'+label+'<small>'+prep+'</small></span><b>'+grams+' g</b></div>').join(''):'';
-            box.innerHTML='<h3>'+(m?'Your next meal':left<=0?'Daily target reached':'Let’s find another option')+'</h3>'+
+                '<div class="dish"><span>'+label+'<small>'+prep+'</small></span><b>'+grams+(id==='milk'?' ml':' g')+'</b></div>').join(''):'';
+            box.innerHTML='<div class="cap">'+escHtml(p.target?(latest?p.weights[latest]:p.kg)+' → '+p.target+' kg':modes[p.goal][0])+'</div><h3>'+(m?(serveMode==='quick'?'Quick snack':'Your next meal'):left<=0?'Daily target reached':'Let’s find another option')+'</h3>'+
+                pantryPanel(p)+(left>0?mealChoices(p):'')+
                 (m?(medical||small||unknownProtein||proteinBehind?'<small>'+message+'</small>':'')+'<div class="plate">'+rows+'</div>'+
-                    '<div class="opts"><button id="swap">Swap food</button>'+(!medical?'<select aria-label="Serving size" id="serveMode"><option value="meal">Full meal</option><option value="snack" '+(small?'selected':'')+'>Small snack</option></select>':'')+'</div>'+
+                    '<div class="impact">'+m.protein+' g protein · '+m.calories+' kcal · '+Math.max(0,left-m.calories)+' kcal left after this</div>'+
+                    '<div class="opts"><button id="swap">Swap food</button>'+(!medical?'<button id="serveMode">'+(small?'Full meal':'Small portion')+'</button>':'')+'</div>'+
                     '<div id="unavailable" hidden><small>What’s unavailable? Tap a food to leave it out today.</small>'+
                     m.parts.map(x=>'<button class="skip" data-skip="'+x.id+'">'+x.label+'</button>').join('')+'</div>'+
                     '<button class="mint" data-food="0">Log this meal</button>':
-                    '<small>'+(left<=0?'Follow your hunger cues. No need to skip a meal or compensate.':'No matching portion fits your remaining plan. Tell me what you have in Edit goal → Food preferences, or try a different food in the diary.')+'</small>')+
-                foodAdvice(p,m)+(unavailable.size?'<small>Unavailable today · '+[...unavailable].map(k=>portions[k][0]).join(', ')+'</small><button id="undoSwap">Reset swaps</button>':'')+
+                    '<small>'+(left<=0?'Follow your hunger cues. No need to skip a meal or compensate.':'No matching portion fits. Try a different meal type or edit your kitchen list.')+'</small>')+
+                dietChange(p,allowed)+foodAdvice(p,m)+(unavailable.size?'<small>Unavailable today · '+[...unavailable].map(k=>portions[k][0]).join(', ')+'</small><button id="undoSwap">Reset swaps</button>':'')+
                 '<details><summary>Progress &amp; coaching</summary><small>'+escHtml(goal)+'</small><p>'+Math.round(totalCalories)+' / '+dailyGoal+' kcal · '+Math.round(totalProtein)+' / '+proteinGoal+' g protein'+(unknownProtein?' (partial)':'')+'</p>'+
                 (m?'<small>Suggested plate · '+m.calories+' kcal · '+m.protein+' g protein · '+m.fibre+' g fibre · '+m.sat+' g saturated fat</small>':'')+
-                '<small>'+tip+'</small>'+coachReview(p)+heartCoach(p)+'<small>'+season+' in Toowoomba · '+fresh.map(k=>portions[k][0]).join(', ')+'</small></details>';
+                '<small>'+tip+'</small>'+coachReview(p)+'</details>';
+            byPlan('pantryForm').onsubmit=e=>{e.preventDefault();updateKitchen(byPlan('kitchen').value,true)};
+            if(byPlan('allFoods'))byPlan('allFoods').onclick=()=>updateKitchen('',false);
+            box.querySelectorAll('[data-style]').forEach(btn=>btn.onclick=()=>{serveMode=btn.dataset.style;renderFuel()});
+            if(byPlan('completeDiet'))byPlan('completeDiet').onclick=toggleDay;
             if(m)byPlan('swap').onclick=()=>byPlan('unavailable').hidden=!byPlan('unavailable').hidden;
             box.querySelectorAll('[data-skip]').forEach(btn=>btn.onclick=()=>{
                 unavailable.add(btn.dataset.skip);saveSwaps();renderFuel();
             });
             if(byPlan('undoSwap'))byPlan('undoSwap').onclick=()=>{unavailable.clear();saveSwaps();renderFuel()};
-            if(byPlan('serveMode'))byPlan('serveMode').onchange=e=>{serveMode=e.target.value;renderFuel()};
+            if(byPlan('serveMode'))byPlan('serveMode').onclick=()=>{serveMode=small?'meal':'snack';renderFuel()};
             byPlan('weigh').onsubmit=e=>{
                 e.preventDefault();
                 p.kg=p.weights[localDate()]=Number(e.target.elements.mass.value);
