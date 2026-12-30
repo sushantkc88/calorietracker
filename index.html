@@ -6,7 +6,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#050816">
-    <title>Nutrition OS • AI Health Dashboard</title>
+    <title>Nutrition OS • Strength & nutrition coach</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -2204,7 +2204,7 @@
                 <div class="navbar-logo">🧬</div>
                 <div>
                     <div class="navbar-title">Nutrition OS</div>
-                    <div class="navbar-subtitle">AI Health Dashboard</div>
+                    <div class="navbar-subtitle">Strength & nutrition coach</div>
                 </div>
             </div>
             <div class="navbar-actions">
@@ -2226,6 +2226,70 @@
         <!-- ALERT BANNER -->
         <div class="alert-banner" id="resetAlert">🔄 New day initiated. Yesterday archived.</div>
 
+<style>
+#fuel,#profile{color:#f5f8ff;background:linear-gradient(135deg,#133344,#111931 70%);border:1px solid #315063;border-radius:21px;padding:17px;font:15px/1.45 system-ui;overflow-wrap:anywhere}
+#fuel{margin:12px 0;position:relative}
+#profile{width:min(94vw,480px);margin:auto;max-height:89dvh;overflow:auto;color-scheme:dark}
+#profile::backdrop{background:#030713da}
+#fuel small,#profile small{display:block;color:#b7c9dc;font-size:13px;margin:5px 0}
+#fuel button,#profile button,#profile input,#profile select{min-height:44px;border-radius:12px;padding:9px;border:1px solid #476279;background:#101b33;color:white;font:600 15px system-ui}
+#profile input,#profile select{width:100%;font-size:16px;margin-top:5px;min-width:0}
+#profile label{font-size:13px;display:block;margin:10px 0;min-width:0}
+#profile .cols{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+#fuel .mint,#profile .mint{background:#86f1d2;color:#08262a;border:none;padding:10px 15px}
+#fuel .cap,#profile .cap{color:#86f1d2;letter-spacing:1.6px;font-weight:750;font-size:11px;text-transform:uppercase}
+#fuel h3,#profile h3{font-size:21px;line-height:1.25;margin:6px 0}
+#fuel article,#fuel details,#profile output{display:block;border-top:1px solid #ffffff22;margin-top:12px;padding-top:12px}
+#fuel summary{cursor:pointer;font-weight:650}
+#fuel button{float:right;margin-left:8px}
+#fuel article{display:flow-root}
+#fuel progress{width:100%;accent-color:#86f1d2;height:9px}
+#serveMode,#coachMeal{font:16px system-ui;padding:10px;background:#101b33;color:white;border-radius:10px} #weigh input{width:48%;padding:10px;background:#101b33;border:1px solid #476279;border-radius:12px;color:white;font-size:16px} #fuel p{margin:6px 0} #numbers{margin:14px 0;color:white} #numbers summary{cursor:pointer;padding:12px} </style>
+<style>
+#quickEat{position:relative;margin:12px 0;background:#101d31;border:1px solid #315063;border-radius:18px;padding:14px;color:white;font:14px/1.5 system-ui}
+#quickEat textarea,#quickEat select,#quickEat button{font:16px system-ui;border:1px solid #34536a;border-radius:11px;padding:10px;color:white;background:#091529;max-width:100%;min-height:44px}
+#quickEat textarea,#quickEat .pick{display:block;width:100%;margin:8px 0}
+#quickEat button{background:#86f1d2;color:#08262a;font-weight:700}
+#quickEat small{display:block;color:#c1cfe0;margin:6px 0}
+#quickEat .bar{display:flex;justify-content:space-between;gap:6px}
+#quickEat select{min-width:0}
+#profile [hidden]{display:none!important}
+</style>
+<section id="quickEat">
+<b>What did you eat?</b>
+<textarea id="mealText" rows="2" aria-label="Foods and quantities" placeholder="150 g cooked rice, 120 g chicken breast, 2 eggs"></textarea>
+<div class="bar"><select id="mealSlot" aria-label="Log meal to"></select><button id="analyse">Find calories</button></div>
+<small>Try “I ate 260 gram lamb curry and 200gm rice”. Rice defaults to cooked white rice. Unmatched food names go to Open Food Facts.</small>
+<div id="mealPreview" aria-live="polite"></div>
+</section>
+<section id="fuel"></section>
+<dialog id="profile">
+<form id="planForm">
+<button type="button" style="float:right" onclick="this.closest('dialog').close()">Cancel</button>
+<div class="cap">Nutrition OS / Profile</div><h3>My eating plan</h3>
+<small>Estimates for healthy adults. For pregnancy, breastfeeding, eating disorder history or medical conditions, get individual guidance instead. Saved in this browser.</small>
+<label>My goal<select name="goal"><option value="muscle">Build muscle + gain weight</option><option value="fat">Lose fat</option><option value="gain">Gain weight</option><option value="lose">Lose weight</option><option value="maintain">Maintain weight</option></select></label>
+<div class="cols">
+<label>Age (years)<input name="age" type="number" inputmode="numeric" required min="18" max="100"></label>
+<label>Equation parameter<select name="sex" required><option value="">Choose</option><option value="5">Male</option><option value="-161">Female</option></select></label>
+<label>Height (cm)<input name="cm" type="number" inputmode="decimal" step=".1" required min="120" max="230"></label>
+<label>Current kg<input name="kg" type="number" inputmode="decimal" step=".1" required min="35" max="300"></label>
+</div>
+<label>Typical activity, including training<select name="activity"><option value="1.2">Mostly seated</option><option value="1.375">Light • 1–3 sessions/week</option><option value="1.55">Moderate • 3–5 sessions/week</option><option value="1.725">Very active • hard daily training</option></select></label>
+<div id="timeline"><label>Target scale weight (kg)<input name="endKg" type="number" inputmode="decimal" step=".1" min="35" max="300" placeholder="Optional"></label><label>Target date<input type="date" name="byDate"></label><small id="paceNote"></small></div>
+<label id="delta"><span></span><input name="change" type="number" inputmode="decimal" min=".1" max="100" step=".1" value="1"></label>
+<label>Target guidance<select name="care"><option value="general">General • heart-conscious choices</option><option value="medical">Clinician targets • diabetes or high cholesterol</option></select></label>
+<small>Managing diabetes, high cholesterol or taking glucose-lowering medicine? Use your clinician’s targets and review meal changes with them. These estimates cannot predict glucose or LDL.</small>
+<label>Eating style<select name="style"><option>Any</option><option>Vegetarian</option><option>Vegan</option></select></label>
+<label>Avoid foods or groups, separated by commas<input name="avoid" placeholder="e.g. dairy, eggs, beef, peanuts"></label>
+<label>Available at home or locally • optional<input name="stock" placeholder="e.g. tofu, rice, bananas"></label>
+<small>Available foods get priority. Exclusions use names and common synonyms. Check labels and cross-contact yourself for allergies.</small>
+<div class="cols"><label>Manual kcal/day<input name="kcal" type="number" inputmode="numeric" placeholder="Auto" min="1500" max="6500"></label><label>Manual protein (g)<input name="protein" type="number" inputmode="numeric" placeholder="Auto" min="20" max="300"></label></div>
+<output id="estimate"></output>
+<small>Mifflin–St Jeor × activity. A modest daily adjustment supports the goal. Your date is a planning guide. It does not change your calorie target. Saving sets both day types to this daily plan. Customise each later in Goals.</small>
+<button class="mint" style="width:100%" id="usePlan">Save my plan</button>
+</form></dialog>
+<details id="numbers"><summary>Daily totals &amp; manual goals</summary>
         <!-- HERO SECTION -->
         <div class="hero-section">
             <div class="hero-greeting">Good day</div>
@@ -2261,7 +2325,7 @@
                 </div>
             </div>
             <!-- UX FIX #6: Health score badge directly below ring, full-width, labelled -->
-            <div class="ai-score-badge">⚡ <span id="healthScore">--</span> / 100</div>
+            <div class="ai-score-badge" style="display:none">⚡ <span id="healthScore">--</span> / 100</div>
             <div class="goal-edit-row">
                 <input type="number" id="goalInput" class="goal-input-hero" value="2000" min="100" max="10000" step="50">
                 <button id="goalSetBtn" class="btn-primary">Set Target</button>
@@ -2291,6 +2355,7 @@
             </div>
         </div>
 
+</details>
         <!-- HYDRATION PANEL -->
         <div class="hydration-panel">
             <!-- Header -->
@@ -2320,11 +2385,11 @@
         <div class="mode-toggle-row">
             <button class="mode-toggle-btn active" id="workoutDayBtn">
                 🏋️ Workout Day
-                <span class="mode-sublabel">Higher calorie targets</span>
+                <span class="mode-sublabel">Training targets</span>
             </button>
             <button class="mode-toggle-btn" id="restDayBtn">
                 😴 Recovery Day
-                <span class="mode-sublabel">Reduced calorie targets</span>
+                <span class="mode-sublabel">Rest targets</span>
             </button>
         </div>
 
@@ -2376,7 +2441,7 @@
             <div class="search-status" id="searchStatus">📋 Showing recent & popular items</div>
         </div>
 
-        <!-- CUSTOM FOOD -->
+<details><summary>Optional custom food</summary>
         <div class="custom-food-wrap">
             <button class="custom-food-trigger" id="customFoodTrigger">+ Create Custom Food</button>
             <div class="custom-food-panel" id="customFoodPanel">
@@ -2393,7 +2458,7 @@
             </div>
         </div>
 
-        <!-- FOOD RESULTS -->
+</details>
         <div class="food-list" id="foodResultsContainer"></div>
 
         <!-- LOG SECTION -->
@@ -2755,7 +2820,7 @@
             localStorage.setItem('nos_history', JSON.stringify(dailyHistory));
         }
 
-        function getTodayKey() { return new Date().toISOString().split('T')[0]; }
+        function getTodayKey() { return localDate(); }
 
         function checkAndResetIfNewDay() {
             const todayKey = getTodayKey();
@@ -2835,7 +2900,8 @@
                 `${today.toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}`;
             renderTodayLog();
             const cmWrapper = document.getElementById('calorieMeetBtnWrapper');
-            if (rem > 0) cmWrapper.classList.add('visible');
+            renderFuel();
+            if (!plan && rem > 0) cmWrapper.classList.add('visible');
             else cmWrapper.classList.remove('visible');
         }
 
@@ -2847,8 +2913,8 @@
             const name = (p.product_name || p.product_name_en || '').trim();
             return {
                 name,
-                serving: p.serving_size || '100g',
-                calories: Math.round(n['energy-kcal_100g'] || n['energy-kcal'] || n['energy_100g'] / 4.184 || 0),
+                serving: '100g',
+                calories: Math.round(n['energy-kcal_100g'] || n['energy_100g'] / 4.184 || 0),
                 protein:  Math.round((n['proteins_100g']      || 0) * 10) / 10,
                 carbs:    Math.round((n['carbohydrates_100g'] || 0) * 10) / 10,
                 fat:      Math.round((n['fat_100g']           || 0) * 10) / 10,
@@ -2867,10 +2933,6 @@
             const TIMEOUT = 9000;
 
             const endpoints = [
-                // 1. OFF v2 REST (best CORS support)
-                `https://world.openfoodfacts.org/api/v2/search?search_terms=${q}&fields=product_name,product_name_en,nutriments,serving_size&page_size=25&json=1`,
-                // 2. CORS proxy wrapping same call (if direct is blocked)
-                `https://corsproxy.io/?${encodeURIComponent(`https://world.openfoodfacts.org/api/v2/search?search_terms=${query}&fields=product_name,product_name_en,nutriments,serving_size&page_size=25&json=1`)}`,
                 // 3. Legacy search.pl with json flag
                 `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${q}&search_simple=1&action=process&json=1&page_size=25`,
             ];
@@ -3245,7 +3307,7 @@ ${isMassBase ? `<div class="gram-row" style="display:none;"><input type="number"
         }
 
         function getCalorieMeetSuggestions(deficit) {
-            const foods = filterFoodsByPrefs(getFullDB());
+            const foods = plan ? [] : filterFoodsByPrefs(getFullDB());
             const scored = foods.map(f => { const calDiff = Math.abs(f.calories - deficit);
                 const calScore = Math.max(0, 100 - (calDiff / deficit) * 100);
                 const health = getHealthScore(f.name);
@@ -3871,6 +3933,356 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
                 '<span class="sync-dot"></span> Online'; });
         window.addEventListener('offline', () => { document.getElementById('connectionStatus').innerHTML =
                 '<span class="sync-dot" style="background:var(--warning);box-shadow:0 0 7px rgba(245,158,11,0.35);"></span> Offline'; });
+        const planBox=document.querySelector('#profile'), pf=document.querySelector('#planForm');
+        const byPlan=id=>document.getElementById(id);
+        let plan=null;
+        try { plan=JSON.parse(localStorage.getItem('nos_plan1')); } catch {}
+        const modes={
+            muscle:['Build muscle + gain weight',100,1.7,'Pair regular protein-rich meals with progressive resistance training.'],
+            fat:['Lose fat',-250,1.7,'Prioritise protein, vegetables and resistance training to help preserve muscle.'],
+            gain:['Gain weight',100,1.4,'Add an extra snack or a larger serving of grains if you struggle to eat enough.'],
+            lose:['Lose weight',-300,1.4,'Choose filling meals with fibre and protein.'],
+            maintain:['Maintain weight',0,1.2,'Aim for consistent meals and review your weight trend over several weeks.']
+        };
+        function pace(p,kg){
+            if(!p.endKg)return '';
+            const remaining=+p.endKg-kg;
+            if(remaining<=0)return 'Scale goal reached. Review your plan.';
+            if(!p.byDate)return kg+' → '+p.endKg+' kg';
+            const days=(Date.parse(p.byDate)-Date.parse(localDate()))/86400000;
+            if(days<=0)return 'Target date reached. Review your plan.';
+            const weekly=remaining*7/days;
+            return kg+' → '+p.endKg+' kg by '+p.byDate+' · '+weekly.toFixed(2)+' kg/week'+
+                (weekly>kg*.005?' · Fast pace. Consider a later date.':'');
+        }
+        const entry=byPlan('mealText'),preview=byPlan('mealPreview'),slot=byPlan('mealSlot');
+        slot.innerHTML=byPlan('activeMealSelector').innerHTML;
+        slot.onchange=()=>{byPlan('activeMealSelector').value=slot.value;renderFuel()};
+        let requestNumber=0;
+        entry.oninput=()=>{requestNumber++;preview.replaceChildren()};
+        const cleanFood=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+        function foodOptions(line){
+            const amount=line.match(/\d+(?:\.\d+)?\s*(?:grams?\b|gms?\b|g\b|kg\b|ml\b)?/i);
+            const q=cleanFood(amount?line.replace(amount[0],''):line);
+            const count=amount?parseFloat(amount[0]):1;
+            const unit=amount?.[0].toLowerCase().replace(/[\d.\s]/g,'')||'';
+            const grams=unit==='kg'?1000*count:count;
+            const aliases={rice:'white rice cooked','cooked rice':'white rice cooked',chicken:'chicken breast cooked','chicken breast':'chicken breast cooked',dal:'lentils cooked',dhal:'lentils cooked',egg:'egg whole',eggs:'egg whole',bananas:'banana',oats:'oats'};
+            const key=aliases[q]||q;
+            const basic=Object.values(portions).map(([name,g,calories,protein,carbs,fat,tags])=>({
+                name:name+(/cooked|steamed|boiled|roasted/.test(tags)?' (cooked)':''),serving:g+'g',calories,protein,carbs,fat
+            }));
+            // Illustrative curry with roughly half cooked lamb and half gravy per edible 100 g.
+            basic.push({name:'Lamb curry (recipe estimate)',serving:'100g',calories:180,protein:14,carbs:4,fat:12});
+            const matches=getFullDB().concat(basic).filter(f=>key.split(' ').every(w=>cleanFood(f.name).split(' ').includes(w)));
+            function scale(f){
+                const serving=f.serving||'1 serving';
+                const size=serving.match(/(\d+(?:\.\d+)?)\s*(g|ml)\b/i);
+                let qty=count;
+                if(unit){
+                    if(!size||(unit==='ml')!==(size[2].toLowerCase()==='ml'))return null;
+                    qty=grams/Number(size[1]);
+                }else if(amount&&/^(?:egg|eggs)$/.test(q)&&!/^1 egg/.test(serving))return null;
+                if(!unit&&count>10)return null;
+                if(!Number.isFinite(qty)||qty<=0||qty>100)return null;
+                return {f,qty,label:(unit?grams+(unit==='ml'?' ml':' g'):count+' × '+serving),kcal:Math.round(f.calories*qty)};
+            }
+            return {q,options:matches.map(scale).filter(Boolean),scale};
+        }
+        byPlan('analyse').onclick=async()=>{
+            const seq=++requestNumber;
+            const meal=entry.value.match(/\b(?:for|at)\s+(breakfast|lunch|dinner)\b/i);
+            if(meal)slot.value=meal[1][0].toUpperCase()+meal[1].slice(1).toLowerCase();
+            const lines=entry.value.replace(/\b(?:for|at)\s+(?:breakfast|lunch|dinner)\b/gi,'')
+                .replace(/\b(?:i\s+)?(?:ate|had|eaten|add|consumed)\s+/gi,'')
+                .replace(/\bof\s+/gi,'').replace(/\s+(?:and|with|plus)\s+(?=\d)/gi,',').split(/[,;\n+]+/).map(x=>x.trim()).filter(Boolean);
+            if(!lines.length||lines.length>20){preview.textContent='Enter 1–20 foods.';return}
+            preview.textContent='Checking foods…';
+            const rows=lines.map(foodOptions);
+            for(const row of rows){
+                if(!row.options.length&&row.q.length>=2&&row.q.length<=70){
+                    const products=await fetchOFF(row.q).catch(()=>[]);
+                    if(seq!==requestNumber)return;
+                    row.online=true;row.options=(products||[]).map(row.scale).filter(Boolean);
+                }
+            }
+            preview.replaceChildren();
+            if(rows.some(r=>r.q.includes('lamb curry'))){
+                const note=document.createElement('small');
+                note.textContent='Curry estimate • 180 kcal per 100 g of edible curry, assuming about half lamb and half gravy. Exclude bones. Oil and meat content can change this substantially.';
+                preview.append(note);
+            }
+            const save=document.createElement('button');
+            const summary=document.createElement('small');
+            function refresh(){
+                const chosen=rows.map(r=>r.options[r.el.value]);
+                save.disabled=chosen.some(x=>!x);
+                summary.textContent=save.disabled?'':'About '+Math.round(chosen.reduce((a,x)=>a+x.f.protein*x.qty,0))+' g protein';
+                save.textContent=save.disabled?'Check each food above':'Log meal · '+chosen.reduce((a,x)=>a+x.kcal,0)+' kcal';
+            }
+            rows.forEach((r,i)=>{
+                const title=document.createElement('small');title.textContent=lines[i]+(r.online?' · Open Food Facts':'');
+                const el=r.el=document.createElement('select');el.className='pick';el.setAttribute('aria-label',lines[i]);
+                if(r.online||r.options.length!==1)el.add(new Option(r.options.length?'Choose the matching food':'No match or offline — try grams',''));
+                r.options.forEach((x,j)=>el.add(new Option(x.f.name+' · '+x.label+' · '+x.kcal+' kcal',j)));
+                el.onchange=refresh;preview.append(title,el);
+            });
+            refresh();preview.append(summary,save);
+            save.onclick=()=>{
+                save.disabled=true;
+                byPlan('activeMealSelector').value=slot.value;
+                for(const r of rows){const x=r.options[r.el.value];addToLog(x.f,x.qty,x.label)}
+                entry.value='';preview.textContent='Logged to '+slot.value+'. Your portions have been updated.';
+            };
+        };
+        function computePlan(){
+            const f=pf.elements, g=f.goal.value;
+            byPlan('delta').hidden=f.change.disabled=g==='maintain';
+            byPlan('delta').querySelector('span').textContent=({fat:'Fat to lose',muscle:'Muscle to gain',lose:'Weight to lose',gain:'Weight to gain'}[g]||'Change')+' (kg)';
+            const gaining=['gain','muscle'].includes(g);
+            byPlan('timeline').hidden=f.endKg.disabled=f.byDate.disabled=!gaining;
+            f.byDate.min=localDate(-1);
+            f.endKg.required=gaining&&!!f.byDate.value;
+            if(g==='gain'&&f.endKg.value)byPlan('delta').hidden=f.change.disabled=true;
+            const p=Object.fromEntries(new FormData(pf));
+            byPlan('paceNote').textContent=p.endKg&&p.kg?pace(p,+p.kg):'Optional. Dates do not automatically increase calories.';
+            const msg=byPlan('estimate');
+            byPlan('usePlan').disabled=true;
+            if(!pf.matches(':valid')){msg.textContent='Complete the fields above for your estimate.';return}
+            const [,adjust,factor]=modes[g], weight=+p.kg;
+            if(p.endKg&&+p.endKg<=+p.kg){msg.textContent='Choose a target above your current weight.';return}
+            if(p.care==='medical'&&(!p.kcal||!p.protein)){
+                msg.textContent='Enter your agreed daily energy and protein targets. No automatic increases will be suggested.';return
+            }
+            const same=plan&&plan.goal===g&&plan.change===p.change;
+            p.weights={...plan?.weights};
+            p.start=same?plan.start:weight;
+            p.target=p.endKg?+p.endKg:g==='lose'?p.start-p.change:g==='gain'?p.start+Number(p.change):null;
+            const bmr=10*weight+6.25*p.cm-5*p.age+Number(p.sex);
+            p.base=Math.round(bmr*p.activity);
+            const cal=+p.kcal||p.base+adjust,prot=+p.protein||Math.round(weight*factor);
+            const fat=Math.round(cal*.28/9),carbs=Math.round((cal-prot*4-fat*9)/4);
+            const losing=adjust<0;
+            if(p.care!=="medical" && ((Math.min(weight,p.target??weight)-(g==='fat'?+p.change:0))/(p.cm/100)**2<18.5 ||
+                cal<Math.max(1500,bmr,p.base-500)||cal>p.base+600||prot>weight*2.2||carbs<100||
+                (losing&&cal>=p.base)||(adjust>0&&cal<=p.base)) || carbs<0){
+                msg.textContent='Check your measurements, goal and overrides. This combination is outside the planner’s limits or conflicts with your goal. Ask a dietitian for a personalised target.';return
+            }
+            p.macros={cal,prot,carbs,fat};
+            msg.textContent=(p.care==='medical'?'Clinician targets • Carb and fat split is illustrative only • ':'Estimated maintenance '+p.base+' kcal • Plan ')+cal+' kcal • '+prot+' g protein • '+carbs+' g carbs • '+fat+' g fat per day';
+            byPlan('usePlan').disabled=false;
+            return p;
+        }
+        function editPlan(){
+            pf.reset();
+            if(plan)for(const el of pf.elements)if(el.name&&plan[el.name]!=null)el.value=plan[el.name];
+            computePlan();planBox.showModal();planBox.scrollTop=0;
+        }
+        pf.oninput=computePlan;
+        pf.onsubmit=e=>{
+            e.preventDefault();
+            const p=computePlan();if(!p)return;
+            localStorage.setItem('nos_plan1',JSON.stringify(p));plan=p;
+            workoutGoals={...p.macros};restGoals={...p.macros};
+            applyDayGoals(currentDayType);saveState();byPlan('numbers').open=false;planBox.close();
+            byPlan('fuel').scrollIntoView({block:'center'});
+        };
+        // Portions are approximate edible weights. Energy, protein, carbs and fat per listed portion.
+        const portions={
+            chicken:['Chicken breast',120,198,37,0,4,'meat poultry cooked'],
+            fish:['Salmon',120,247,26,0,15,'fish seafood cooked'],
+            tofu:['Firm tofu',150,216,25,4,13,'soy soya soybean legumes'],
+            beans:['Chickpeas',150,246,13,41,4,'beans legumes cooked chana'],
+            lentils:['Red lentils',180,209,16,36,1,'dal dhal legumes cooked'],
+            rice:['Brown rice',150,168,4,35,1,'grain cooked'],
+            greens:['Broccoli',100,35,2,7,0,'greens vegetables steamed'],
+            eggs:['Eggs',100,144,13,1,10,'boiled'],
+            avocado:['Avocado',70,112,1,6,10,'avo'],
+            yoghurt:['Plain unsweetened Greek yoghurt',200,146,20,8,4,'dairy milk yogurt'],
+            oats:['Rolled oats',50,190,7,33,4,'grain gluten dry'],
+            nuts:['Unsweetened peanut butter',20,118,5,4,10,'peanuts nuts legumes'],
+            banana:['Banana',120,107,1,27,0,'fruit'],
+            apple:['Apple',150,78,0,21,0,'fruit'],
+            mango:['Mango',150,90,1,23,0,'fruit'],
+            orange:['Orange',150,71,1,18,0,'fruit citrus'],
+            berry:['Strawberries',150,48,1,12,0,'fruit berries strawberry'],
+            melon:['Watermelon',200,60,1,15,0,'fruit melon'],
+            pear:['Pear',160,91,1,24,0,'fruit'],
+            carrot:['Carrot',100,41,1,10,0,'vegetables'],
+            pumpkin:['Pumpkin',150,60,2,14,0,'vegetables roasted'],
+            tomato:['Tomato',120,22,1,5,0,'vegetables']
+        };
+        // Approximate fibre and saturated fat in grams per portion, not whole-diary totals.
+        const quality={
+            chicken:[0,1.2],fish:[0,3],tofu:[3,1.8],beans:[11,0.4],lentils:[14,0.1],
+            rice:[2.5,0.3],greens:[3.3,0.1],eggs:[0,3.3],avocado:[4.7,1.5],yoghurt:[0,2.6],
+            oats:[5,0.6],nuts:[1.2,2],banana:[3,0.1],apple:[3.6,0],mango:[2.4,0.1],
+            orange:[3.6,0],berry:[3,0],melon:[0.8,0],pear:[5,0],carrot:[2.8,0],pumpkin:[2,0],tomato:[1.5,0]
+        };
+        const recipes=['lentils tofu tomato','beans greens rice','tofu pumpkin greens','chicken rice greens','fish pumpkin greens','tofu rice carrot','lentils rice greens','beans tomato avocado','eggs avocado tomato','yoghurt oats banana','oats nuts banana','tofu greens','beans carrot','eggs tomato','yoghurt','banana nuts','lentils pumpkin','chicken avocado','fish greens','oats banana'];
+        let serveMode='meal';
+        function servingPlan(){
+            const left=Math.max(0,dailyGoal-totalCalories);
+            const protein=Math.max(0,proteinGoal-totalProtein);
+            const medical=plan.care==='medical';
+            const small=!medical&&serveMode==='snack';
+            const gaining=['muscle','gain'].includes(plan.goal);
+            const limit=small?250:gaining?650:550;
+            const budget=Math.min(left,limit);
+            const proteinBehind=totalProtein/proteinGoal<totalCalories/dailyGoal-.08;
+            const missing=['Breakfast','Lunch','Dinner'].filter((m,i)=>new Date().getHours()>=[11,15,21][i]&&!todaysLog.some(x=>x.meal===m));
+            const tip=medical?'Follow your agreed meal schedule. If you skipped a meal, follow your care team’s advice.':
+                !left?'Your energy target is covered. Follow your hunger cues.':
+                small?'Missed a meal? Try a smaller serving now if hungry, then resume your usual meals. No need to double up.':
+                (missing.length?missing.join(' and ')+' not logged. If you skipped a meal, try the small serving option. ':'')+
+                (proteinBehind?'Protein is lagging relative to calories. Prioritise a protein-rich serving.':
+                 gaining&&left>limit?'Spread the remaining energy across meals or snacks.':'Choose a portion that suits your hunger.');
+            return {budget,protein,small,medical,tip,proteinBehind};
+        }
+        function serveControls(){
+            const {budget,small,medical,tip}=servingPlan();
+            return '<small>'+tip+'</small>'+(medical||!budget?'':'<select id="serveMode" aria-label="Serving size"><option value="meal">Next meal</option><option value="snack" '+(small?'selected':'')+'>Missed meal / snack</option></select><small>One suggested serve · up to '+Math.round(budget)+' kcal. Adjust to appetite.</small>');
+        }
+        function suggestions(){
+            const month=Number(new Intl.DateTimeFormat('en',{timeZone:'Australia/Brisbane',month:'numeric'}).format(new Date()));
+            const season=['Summer','Autumn','Winter','Spring'][Math.floor(month%12/3)];
+            const fresh={Summer:'mango melon tomato',Autumn:'apple pear pumpkin',Winter:'orange berry greens',Spring:'berry orange carrot'}[season].split(' ');
+            const words=s=>s.toLowerCase().split(/[,;\n]+/).map(x=>x.trim().replace(/s$/,'')).filter(Boolean);
+            const avoid=[],stock=words(plan.stock);
+            if(plan.style!=='Any')avoid.push('meat','fish');
+            if(plan.style==='Vegan')avoid.push('egg','dairy');
+            const match=(id,list)=>list.some(x=>{
+                const text=[id,portions[id][0],portions[id][6]].join(' ').toLowerCase();
+                return text.includes(x)||x.split(/\s+/).some(word=>word.length>2&&word===id);
+            });
+            const allowed=id=>!match(id,avoid)&&allowedChoice(id,plan);
+            const left=dailyGoal-totalCalories,need=Math.max(0,proteinGoal-totalProtein);
+            const ideas=[];
+            const {budget,small,proteinBehind,medical}=servingPlan();
+            for(const recipe of [...recipes,...new Set([...fresh,'banana',...Object.keys(portions).filter(k=>match(k,stock))])]){
+                const ids=recipe.split(' ');
+                if(!ids.every(allowed))continue;
+                const base=ids.map(k=>portions[k]);
+                const cooked=ids.length>=2&&base.every(r=>/cooked|steamed|boiled|roasted/.test(r[6]));
+                const scale=cooked&&plan.care!=='medical'?Math.min(1.5,budget/base.reduce((a,r)=>a+r[2],0)):1;
+                if(scale<.4)continue;
+                const factors=base.map(r=>Math.floor(r[1]*scale)/r[1]);
+                const rows=base.map((r,j)=>r.map((v,i)=>i>0&&i<6?v*factors[j]:v));
+                const sum=i=>Math.round(rows.reduce((s,r)=>s+r[i],0));
+                const calories=sum(2),protein=sum(3);
+                if(calories>(medical?left:budget))continue;
+                const have=ids.filter(id=>match(id,stock)).length;
+                const nutrient=n=>+ids.reduce((v,id,j)=>v+quality[id][n]*factors[j],0).toFixed(1);
+                const fibre=nutrient(0),sat=nutrient(1);
+                const score=(cooked&&!small?180:0)+Math.min(need,protein,small?20:35)*(proteinBehind?15:4)-Math.abs(budget-calories)+Math.min(9,fibre)*8-sat*12+have*95+Math.min(need,protein,proteinGoal/4)*8-Math.abs(budget-calories)*.45+ids.filter(k=>fresh.includes(k)).length*25;
+                const serving=rows.map(r=>Math.round(r[1])+' g '+r[0]+(/cooked|steamed|boiled|roasted/.test(r[6])?' (cooked)':'')).join(' + ');
+                ideas.push({name:rows.map(r=>r[0]).join(' + '),serving,calories,protein,carbs:sum(4),fat:sum(5),score,have,fibre,sat});
+            }
+            return {season,fresh:fresh.filter(allowed),ideas:ideas.sort((a,b)=>b.score-a.score)};
+        }
+                const localDate=(ago=0)=>{
+            const d=new Date();d.setDate(d.getDate()-ago);
+            return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+        };
+        function weeklyCoach(p){
+            const week=start=>Array.from({length:7},(_,i)=>p.weights?.[localDate(i+start)]).filter(Number.isFinite);
+            const a=week(0),b=week(7);
+            const mean=x=>x.reduce((s,v)=>s+v,0)/x.length;
+            let note='Log at least three mornings in each of two consecutive weeks. Use similar conditions. Water shifts can mask progress.';
+            if(a.length>=3&&b.length>=3){
+                const diff=mean(a)-mean(b),rate=diff/mean(b);
+                const growing=['gain','muscle'].includes(p.goal);
+                note='Weekly average '+mean(a).toFixed(1)+' kg vs '+mean(b).toFixed(1)+' kg ('+(diff>0?'+':'')+diff.toFixed(2)+' kg). ';
+                if(p.care==='medical')note+='Review this trend with your care team before changing portions.';
+                else if(growing)note+=rate<.001?'If this persists and you consistently meet your targets, consider adding a small snack (~100 kcal/day).':rate>.005?'Weight rose quickly. Hold off increasing portions and review the trend next week.':'Gradual gain. Keep portions steady and track strength.';
+                else if(p.goal==='maintain')note+='Review longer trends before changing portions.';
+                else note+=rate<-.0075?'Weight is dropping quickly. Review your intake and recovery with a dietitian.':rate<0?'Trend is downward. Watch energy and strength.':'Review consistency and recovery over several weeks before changing intake.';
+            }
+            const date=localDate();
+            return '<details id="weekly"><summary>Weekly check-in · '+a.length+' / 7 days</summary><small>'+note+'</small>'+
+                '<form id="weigh"><button>Save weight</button><input aria-label="Morning weight in kg" required name="mass" type="number" min="35" max="300" step=".1" inputmode="decimal" placeholder="kg today" value="'+escHtml(p.weights?.[date]??'')+'"></form><small>Updates today’s entry only. Edit your profile to recalculate targets.</small></details>';
+        }
+        function coachReview(p){
+            const splits=['Breakfast','Lunch','Dinner','Snacks'].map(meal=>[meal,Math.round(todaysLog.filter(x=>x.meal===meal).reduce((n,x)=>n+x.protein,0))]);
+            const left=Math.max(0,Math.round(proteinGoal-totalProtein));
+            const dose=Math.min(left,Math.round(proteinGoal/4));
+            const training=currentDayType==='workout';
+            const food=todaysLog.map(x=>x.name).join(' ').toLowerCase();
+            const produce=/apple|berry|berries|banana|pear|orange|mango|melon|carrot|tomato|broccoli|pumpkin|salad|spinach|vegetable|avocado/.test(food);
+            if(p.care==='medical')return '<article><div class="cap">Your agreed targets</div>Logged '+Math.round(totalProtein)+' g protein · '+Math.round(totalCarbs)+' g carbohydrate · '+Math.round(totalFat)+' g fat<small>Follow your agreed portions and timing. The meal list is for comparison only. No medication or glucose advice.</small></article>';
+            const next=totalCalories>=dailyGoal?
+                (left?'Tomorrow, swap part of an earlier meal for a protein-rich option. No need to chase exact numbers tonight.':'Your energy and protein targets are covered. Focus on recovery.'):
+                (left?'Aim for about '+dose+' g of protein at your next meal. Spread the rest across the day.':'Protein covered. Use your remaining energy for a balanced meal.');
+            const trainingTip=training?(totalCarbs<carbsGoal?'Include carbohydrates around training to support performance.':'Your carb target is covered. Prioritise fluids and recovery.'):'Keep protein consistent on rest days while your muscles recover.';
+            return '<article><div class="cap">'+(training?'Training day':'Recovery day')+' · Next step</div><p>'+next+'</p><small>'+trainingTip+'</small></article>'+
+                '<details><summary>Nutrition check · '+Math.round(totalProtein)+' / '+proteinGoal+' g protein</summary>'+
+                splits.map(([m,v])=>'<small>'+m+' · '+v+' g protein</small><progress max="'+Math.max(v,proteinGoal/4)+'" value="'+v+'"></progress>').join('')+
+                '<small>Bars show an approximate quarter of your protein goal per meal group. Snacks may include several servings.</small>'+
+                '<small>Carbs '+Math.round(totalCarbs)+' / '+carbsGoal+' g · Fat '+Math.round(totalFat)+' / '+fatGoal+' g · Water '+waterCount*mlPerGlass+' mL</small>'+
+                '<small>'+(produce?'Fruit or vegetables detected. Vary colours across meals.':'I didn’t recognise produce in your log. Include a fruit or vegetable if missing.')+' Food names cannot confirm fibre or micronutrient adequacy.</small></details>';
+        }
+        function heartCoach(p){
+            const gain=['muscle','gain'].includes(p.goal)&&p.care!=='medical';
+            const examples=[['oats','25 g dry rolled oats · 95 kcal'],['avocado','60 g avocado · 96 kcal'],['beans','60 g cooked chickpeas · 98 kcal'],['lentils','85 g cooked lentils · 99 kcal']];
+            const choices=examples.filter(([k])=>allowedChoice(k,p)).map(([,text])=>text);
+            return '<details><summary>Heart & blood sugar'+(gain?' · Small steps':'')+'</summary>'+
+                '<small>Pair high-fibre carbohydrates with protein. Choose whole fruit over juice and water over sugary drinks. Choose unsaturated fats in place of saturated fats. Increase fibre gradually.</small>'+
+                (gain?'<small>Current plan '+Math.round(dailyGoal-p.base)+' kcal/day relative to estimated maintenance. The default gain plan already includes 100 extra kcal. Review 2–3 weeks of consistent eating and weight trends before considering another 50–100 kcal/day. Change one portion at a time.</small>'+
+                (choices.length?'<small>One example portion, not all together • '+choices.join(' or ')+'</small>':''):'')+
+                '<small>Fibre and saturated fat are rough estimates for suggested portions only. Existing diary items lack complete sugar, fibre and saturated fat data. Blood glucose and cholesterol require actual measurements.</small></details>';
+        }
+        function allowedChoice(id,p){
+            return !p.avoid.toLowerCase().split(/[,;\n]+/).map(x=>x.trim().replace(/s$/,'')).filter(Boolean).some(x=>{
+                const text=[id,portions[id][0],portions[id][6]].join(' ').toLowerCase();
+                return text.includes(x)||x.split(/\s+/).some(word=>word.length>2&&word===id);
+            });
+        }
+        function renderFuel(){
+            slot.value=byPlan('activeMealSelector').value;
+            const box=byPlan('fuel');
+            const header='<button class="mint" onclick="editPlan()">'+(plan?'Edit plan':'Set up')+'</button><div class="cap">Your nutrition coach</div>';
+            if(!plan){box.innerHTML=header+'<h3>Fuel your training</h3><small>Build muscle, gain weight or lose fat. Get a meal plan and weekly feedback tailored to you.</small>';return}
+            const {season,fresh,ideas}=suggestions(),p=plan;
+            const left=Math.round(dailyGoal-totalCalories),gap=Math.max(0,Math.round(proteinGoal-totalProtein));
+            const latest=Object.keys(p.weights||{}).sort().pop();
+            const goal=p.endKg?pace(p,latest?p.weights[latest]:+p.kg)+(p.goal==='muscle'?' · '+p.change+' kg muscle goal tracked separately from scale weight':''):p.target!==null?Number(p.kg)+' → '+p.target.toFixed(1)+' kg':p.goal==='maintain'?p.kg+' kg':p.change+' kg '+p.goal+' goal • scale weight alone cannot measure this';
+            const row=(m,i)=>'<article><button data-food="'+i+'">+ Log</button><b>'+m.calories+' kcal · '+m.protein+' g protein</b><small>'+m.serving+'</small><small>'+m.carbs+' g carbs · '+m.fibre+' g fibre · '+m.sat+' g saturated fat · '+Math.max(0,left-m.calories)+' kcal and '+Math.max(0,gap-m.protein)+' g protein left after this'+(m.have?' · Matches your list':'')+'</small></article>';
+            box.innerHTML=header+'<h3>'+modes[p.goal][0]+'</h3><small>'+escHtml(goal)+'</small>'+
+                '<progress max="'+dailyGoal+'" value="'+totalCalories+'"></progress><p><b>'+Math.abs(left)+' kcal '+(left<0?'above target':'left')+'</b> · '+(gap?gap+' g protein left':'Protein met')+'</p>'+
+                '<button type="button" id="diaryJump">Food diary ↓</button>'+'<details><summary>Progress &amp; coaching</summary>'+coachReview(p)+heartCoach(p)+weeklyCoach(p)+'</details>'+'<small>'+(p.care==='medical'?'Discuss changes with your dietitian.':modes[p.goal][3])+'</small><details open><summary>What to eat next</summary>'+serveControls()+
+                (ideas.length?'<small>Weigh cooked items after cooking. Log extra oil separately.</small><select aria-label="Meal for suggestion" id="coachMeal">'+byPlan('activeMealSelector').innerHTML+'</select>'+ideas.slice(0,1).map(row).join('')+
+                (ideas.length>1?'<details><summary>More choices</summary>'+ideas.slice(1).map((m,i)=>row(m,i+1)).join('')+'</details>':''):
+                '<small>'+(left<=0?'Energy target reached. Follow your hunger cues.':'No listed portion fits. Use food search for a custom serving.')+'</small>')+
+                '</details><details><summary>'+season+' in Toowoomba</summary><small>Typical seasonal picks, subject to local supply. '+(fresh.map(k=>portions[k][0]).join(' · ')||'No matching seasonal picks.')+'</small></details>';
+            if(byPlan('serveMode'))byPlan('serveMode').onchange=e=>{
+                serveMode=e.target.value;
+                renderFuel();
+                byPlan('serveMode')?.scrollIntoView({block:'center'});
+            };
+            if(byPlan('coachMeal')){
+                byPlan('coachMeal').value=byPlan('activeMealSelector').value;
+                byPlan('coachMeal').onchange=e=>slot.value=byPlan('activeMealSelector').value=e.target.value;
+            }
+            byPlan('diaryJump').onclick=()=>document.querySelector('.meal-select-row').scrollIntoView({block:'center'});
+            byPlan('weigh').onsubmit=e=>{
+                e.preventDefault();
+                p.weights[localDate()]=Number(e.target.elements.mass.value);
+                localStorage.setItem('nos_plan1',JSON.stringify(p));renderFuel();
+                byPlan('weekly').parentElement.open=true;byPlan('weekly').open=true;
+            };
+            box.querySelectorAll('[data-food]').forEach(btn=>btn.onclick=()=>{
+                const m=ideas[btn.dataset.food];
+                if(confirm('Log '+m.serving+' under '+byPlan('activeMealSelector').value+'?')){serveMode='meal';addToLog(m);}
+            });
+        }
+        byPlan('activeMealSelector').addEventListener('change',renderFuel);
+        // Keep today's entries on the first upgrade from UTC diary dates.
+        if(!localStorage.getItem('nos_localCalendar')){
+            if(localStorage.getItem('nos_lastDate')===new Date().toISOString().slice(0,10))
+                localStorage.setItem('nos_lastDate',localDate());
+            localStorage.setItem('nos_localCalendar','1');
+        }
+        byPlan('numbers').open=!plan;
         initialize();
     </script>
 </body>
