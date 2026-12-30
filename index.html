@@ -8,8 +8,8 @@
     <meta name="theme-color" content="#050816">
     <title>Muscle Coach</title>
     <meta name="apple-mobile-web-app-title" content="Muscle Coach">
-    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=meal1">
-    <link rel="icon" type="image/png" href="./apple-touch-icon.png?v=meal1">
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+    <link rel="icon" type="image/png" href="./apple-touch-icon.png">
     <style>
         :root {
             /* ── Unified dark navy-to-indigo surface system */
@@ -2299,7 +2299,7 @@ body{background:#09151c!important}
 #profile select,#profile input{max-width:100%}
 </style>
 <header id="brand">
-<img src="./apple-touch-icon.png?v=meal1" width="48" height="48" style="border-radius:14px" alt="">
+<img src="./apple-touch-icon.png" width="48" height="48" style="border-radius:14px" alt="">
 <div>Muscle Coach<small id="goalName">Daily food plan</small></div>
 <button onclick="editPlan()">Edit goal</button></header>
 <style>
@@ -2314,6 +2314,7 @@ body{background:#09151c!important}
 #weigh button{background:#94efd1;border:none;padding:12px;border-radius:12px;color:#10332b;font-weight:bold;float:right}
 </style><div id="checkin"></div>
 <section id="quickEat">
+<div id="todayEnergy" style="color:#98f1d4;font-weight:bold;margin-bottom:8px" aria-live="polite"></div>
 <b>What did you eat?</b>
 <textarea id="mealText" rows="2" aria-label="Foods and quantities" placeholder="e.g. 150 g chicken and 200 g cooked rice"></textarea>
 <div class="bar"><select id="mealSlot" aria-label="Log meal to"></select><button id="analyse">Check meal</button></div>
@@ -2343,7 +2344,7 @@ body{background:#09151c!important}
 <label>My goal<select name="goal"><option value="muscle">Build muscle + gain weight</option><option value="fat">Lose fat</option><option value="gain">Gain weight</option><option value="lose">Lose weight</option><option value="maintain">Maintain weight</option></select></label>
 <div class="cols">
 <div style="grid-column:1/-1"><label for="yearAge">Age · years.months</label>
-<div style="display:flex;gap:8px"><input style="margin:0" name="age" id="yearAge" type="text" inputmode="decimal" required placeholder="38.10">
+<div style="display:flex;gap:8px"><input style="margin:0" name="age" id="yearAge" type="text" inputmode="decimal" required placeholder="e.g. 38.10">
 <button type="button" id="point" aria-label="Insert decimal point">.</button></div>
 <small id="ageHint">For 38 years and 10 months, type 38, tap . then 10</small></div>
 <label>Sex for estimate<select name="sex" required><option value="">Choose</option><option value="5">Male</option><option value="-161">Female</option></select></label>
@@ -2362,6 +2363,8 @@ body{background:#09151c!important}
 </details><div id="clinical" class="cols" hidden><label>Agreed kcal/day (optional)<input name="kcal" type="number" inputmode="numeric"  min="1500" max="6500"></label><label>Agreed protein (g, optional)<input name="protein" type="number" inputmode="numeric"  min="20" max="300"></label></div>
 <output id="estimate"></output>
 <small>Mifflin–St Jeor × activity. A modest daily adjustment supports the goal. Saving applies these targets to training and rest days.</small>
+<style>#profile #usePlan:disabled,#quickEat button:disabled{background:#344b57;color:#c5d4da}#profile #draftPlan{width:100%;margin-top:8px}#estimate{color:#ffdc92}#profile [aria-invalid=true]{border-color:#ffbd86}</style>
+<button type="button" id="draftPlan">Save draft</button>
 <button class="mint" style="width:100%" id="usePlan">Save my plan</button>
 </form></dialog>
 <details id="diary"><summary>Today’s food diary</summary><!-- LOG SECTION -->
@@ -2872,6 +2875,12 @@ body{background:#09151c!important}
             localStorage.setItem('nos_protGoal', proteinGoal);
             localStorage.setItem('nos_carbGoal', carbsGoal);
             localStorage.setItem('nos_fatGoal', fatGoal);
+            const day=getTodayKey();
+            // Editing a confirmed day requires a fresh confirmation, even if total calories match.
+            if(plan?.completeDays?.[day] && localStorage.getItem('nos_log')!==JSON.stringify(todaysLog) && todaysLog.length){
+                delete plan.completeDays[day];
+                localStorage.setItem('nos_plan1',JSON.stringify(plan));
+            }
             localStorage.setItem('nos_log', JSON.stringify(todaysLog));
             localStorage.setItem('nos_water', waterCount);
             localStorage.setItem('nos_mlGlass', mlPerGlass);
@@ -2908,7 +2917,12 @@ body{background:#09151c!important}
                             'nos_archProt') || '0'), totalCarbs: parseFloat(localStorage.getItem('nos_archCarbs') ||
                             '0'), totalFat: parseFloat(localStorage.getItem('nos_archFat') || '0'), water: parseInt(
                             localStorage.getItem('nos_archWater') || '0') };
-                    if (exIdx !== -1) dailyHistory[exIdx] = entry;
+                    if (exIdx !== -1) {
+                        // End Day can already have archived an earlier part of this date.
+                        for (const field of ['totalCalories','totalProtein','totalCarbs','totalFat','water'])
+                            entry[field] += Number(dailyHistory[exIdx][field]) || 0;
+                        dailyHistory[exIdx] = entry;
+                    }
                     else dailyHistory.push(entry);
                     saveHistory();
                 }
@@ -3207,6 +3221,11 @@ ${isMassBase ? `<div class="gram-row" style="display:none;"><input type="number"
 
         function removeLogItem(idx) {
             const removed = todaysLog.splice(idx, 1)[0];
+            if(!removed)return;
+            if(plan?.completeDays?.[localDate()]){
+                delete plan.completeDays[localDate()];
+                localStorage.setItem('nos_plan1',JSON.stringify(plan));
+            }
             recalculateTotals();
             saveState();
             updateUI();
@@ -3903,6 +3922,15 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
                 checkAndResetIfNewDay();
                 if(viewedDate!==localDate()){viewedDate=localDate();renderFuel()}
             }
+            // A tap can arrive before the first timer tick after midnight.
+            document.addEventListener('click', e=>{
+                if(viewedDate===localDate())return;
+                if(e.target.closest('#todayLogContainer,#fuel,#toastContainer')){
+                    e.preventDefault();e.stopImmediatePropagation();
+                }
+                byPlan('toastContainer').replaceChildren();
+                refreshDay();
+            },true);
             setInterval(refreshDay,60000);
             document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshDay()});
         }
@@ -3970,6 +3998,10 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
         });
         document.getElementById('clearLogBtn').addEventListener('click', () => {
             showConfirmToast('Clear today\'s log?', '🗑️', () => {
+                if(plan?.completeDays?.[localDate()]){
+                    delete plan.completeDays[localDate()];
+                    localStorage.setItem('nos_plan1',JSON.stringify(plan));
+                }
                 todaysLog = [];
                 waterCount = 0;
                 recalculateTotals();
@@ -4049,12 +4081,15 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
         const cleanFood=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
         function foodOptions(line){
             const amount=line.match(/\d+(?:\.\d+)?\s*(?:grams?\b|gms?\b|g\b|kg\b|ml\b)?/i);
-            const q=cleanFood(amount?line.replace(amount[0],''):line);
+            const q=cleanFood(amount?line.replace(amount[0],''):line)
+                .replace(/^(?:pieces?|slices?)\s+(?:of\s+)?/,'')
+                .replace(/\bsour dough\b/,'sourdough').replace(/^white sourdough/,'sourdough')
+                .replace(/^avos?$/,'avocado');
             const count=amount?parseFloat(amount[0]):1;
             const unit=amount?.[0].toLowerCase().replace(/[\d.\s]/g,'')||'';
             const grams=unit==='kg'?1000*count:count;
             const aliases={rice:'white rice cooked','cooked rice':'white rice cooked',chicken:'chicken breast cooked','chicken breast':'chicken breast cooked',dal:'lentils cooked',dhal:'lentils cooked',egg:'egg whole',eggs:'egg whole',bananas:'banana',oats:'oats'};
-            const key=aliases[q]||q;
+            const key=q==='avocado'?'avocado hass':/^sourdough( bread)?$/.test(q)?'sourdough bakery':Object.hasOwn(aliases,q)?aliases[q]:q;
             const basic=Object.values(portions).filter(r=>!['Skim milk','White rice'].includes(r[0])).map(([name,g,calories,protein,carbs,fat,tags])=>({
                 name:name+(/cooked|steamed|boiled|roasted/.test(tags)?' (cooked)':''),serving:g+'g',calories,protein,carbs,fat
             }));
@@ -4065,18 +4100,22 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
                 const serving=f.serving||'1 serving';
                 const size=serving.match(/(\d+(?:\.\d+)?)\s*(g|ml)\b/i);
                 let qty=count;
+                if(!unit&&count>10)return null;
+                if(!unit&&q==='avocado'){
+                    qty=count*1.5;
+                    return {f,qty,label:(count*150)+' g edible portion',kcal:Math.round(f.calories*qty)};
+                }
                 if(unit){
                     if(!size||(unit==='ml')!==(size[2].toLowerCase()==='ml'))return null;
                     qty=grams/Number(size[1]);
                 }else if(amount&&/^(?:egg|eggs)$/.test(q)&&!/^1 egg/.test(serving))return null;
-                if(!unit&&count>10)return null;
                 if(!Number.isFinite(qty)||qty<=0||qty>100)return null;
                 return {f,qty,label:(unit?grams+(unit==='ml'?' ml':' g'):count+' × '+serving),kcal:Math.round(f.calories*qty)};
             }
             return {q,options:matches.map(scale).filter(Boolean),scale};
         }
         function afterMeal(){
-            entry.value='';preview.textContent='Logged to '+slot.value+'.';
+            entry.value='';preview.textContent='Logged to '+slot.value+' · '+Math.round(totalCalories)+' kcal today.';
             serveMode='meal';renderFuel();byPlan('fuel').scrollIntoView({block:'start'});
         }
         byPlan('analyse').onclick=async()=>{
@@ -4099,11 +4138,17 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
             }
             const meal=entry.value.match(/\b(?:for|at)\s+(breakfast|lunch|dinner)\b/i);
             if(meal)slot.value=meal[1][0].toUpperCase()+meal[1].slice(1).toLowerCase();
-            const lines=entry.value.replace(/\b(?:for|at)\s+(?:breakfast|lunch|dinner)\b/gi,'')
+            const lines=entry.value
+                .replace(/(?:½|1\/2|\bhalf\b)\s*(?:(?:of\s+)?an?\s+)?/gi,'0.5 ')
+                .replace(/\b(eggs?|avos?|avocados?|bananas?|sourdough|toast)\s+(?=\d)/gi,'$1, ')
+                .replace(/\b(?:for|at)\s+(?:breakfast|lunch|dinner)\b/gi,'')
                 .replace(/\b(?:i\s+)?(?:ate|had|eaten|add|consumed)\s+/gi,'')
                 .replace(/\bof\s+/gi,'').replace(/\s+(?:and|with|plus)\s+(?=\d)/gi,',').split(/[,;\n+]+/).map(x=>x.trim()).filter(Boolean);
             if(!lines.length||lines.length>20){preview.textContent='Enter 1–20 foods.';return}
             preview.textContent='Checking foods…';
+            if(lines.some(line=>/[-−]\s*\d/.test(line)||Number(line.match(/\d+(?:\.\d+)?/)?.[0])===0)){
+                preview.textContent='Use a positive amount for each food.';return;
+            }
             const rows=lines.map(foodOptions);
             for(const row of rows){
                 if(!row.options.length&&row.q.length>=2&&row.q.length<=70){
@@ -4136,6 +4181,10 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
                         summary.textContent+=' · If still hungry, try adding 50 g cooked rice. Update the amount before logging.';
                     }
                 }
+                if(save.disabled){
+                    const known=chosen.filter(Boolean);
+                    summary.textContent=(known.length?known.reduce((a,x)=>a+x.kcal,0)+' kcal matched so far. ':'')+'Choose a match or edit the unmatched foods above and tap Check meal again.';
+                }
                 save.textContent=save.disabled?'Check each food above':'Log meal · '+chosen.reduce((a,x)=>a+x.kcal,0)+' kcal';
             }
             rows.forEach((r,i)=>{
@@ -4144,6 +4193,10 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
                 if(r.online||r.options.length!==1)el.add(new Option(r.options.length?'Choose the matching food':'No match or offline — try grams',''));
                 r.options.forEach((x,j)=>el.add(new Option(x.f.name+' · '+x.label+' · '+x.kcal+' kcal',j)));
                 el.onchange=refresh;preview.append(title,el);
+                if(r.options.length===1&&!r.online){
+                    const item=r.options[0];el.hidden=true;
+                    title.textContent=lines[i]+' · '+item.kcal+' kcal ('+item.label+')';
+                }
             });
             refresh();preview.append(summary,save);
             save.onclick=()=>{
@@ -4226,7 +4279,13 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
             byPlan('paceNote').textContent=p.endKg&&p.kg?pace(p,+p.kg):'Optional. Dates do not automatically increase calories.';
             const msg=byPlan('estimate');
             byPlan('usePlan').disabled=true;
-            if(!months||!pf.matches(':valid')){msg.textContent='Complete the fields above for your estimate.';return}
+            const invalid=Array.from(f).filter(el=>el.willValidate&&!el.validity.valid||el===f.age&&!months);
+            for(const el of f)el.setAttribute('aria-invalid',String(invalid.includes(el)));
+            if(invalid.length){
+                const labels={age:'age',sex:'sex for the estimate',cm:'height',kg:'current weight',endKg:'target weight',byDate:'future date',change:'goal amount',kcal:'agreed calories',protein:'agreed protein'};
+                msg.textContent='To calculate your plan, enter or check '+invalid.map(el=>labels[el.name]||el.name).join(', ')+'. You can save a draft now.';
+                return;
+            }
             const [,adjust,factor]=modes[g], weight=+p.kg;
             if(p.endKg&&+p.endKg<=+p.kg){byPlan('optionalGoal').open=true;msg.textContent='Choose a target above your current weight.';return}
             if(p.care==='medical'&&(!p.kcal||!p.protein)){
@@ -4259,6 +4318,8 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
             pf.reset();byPlan('optionalGoal').open=false;byPlan('foodPrefs').open=false;
             if(plan)for(const el of pf.elements)if(el.name&&plan[el.name]!=null)el.value=plan[el.name];
             if(plan)pf.elements.age.value=ageText(plan);
+            const draft=JSON.parse(localStorage.getItem('nos_profileDraft')||'null');
+            if(draft)for(const el of pf.elements)if(el.name&&draft[el.name]!=null)el.value=draft[el.name];
             computePlan();planBox.showModal();planBox.scrollTop=0;
         }
         byPlan('point').onmousedown=e=>e.preventDefault();
@@ -4268,11 +4329,21 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
             el.value=el.value.split(/[.,]/)[0]+'.';
             el.setSelectionRange(el.value.length,el.value.length);computePlan();
         };
-        pf.oninput=computePlan;
+        pf.oninput=pf.onchange=computePlan;
+        byPlan('draftPlan').onclick=()=>{
+            try{
+                localStorage.setItem('nos_profileDraft',JSON.stringify(Object.fromEntries(new FormData(pf))));
+                planBox.close();
+                preview.textContent='Profile draft saved. Reopen your goal to finish setup.';
+                preview.scrollIntoView({block:'center'});
+            }catch{byPlan('estimate').textContent='Could not save. Check available device storage.'}
+        };
         pf.onsubmit=e=>{
             e.preventDefault();
             const p=computePlan();if(!p)return;
-            localStorage.setItem('nos_plan1',JSON.stringify(p));plan=p;
+            try{localStorage.setItem('nos_plan1',JSON.stringify(p));localStorage.removeItem('nos_profileDraft')}
+            catch{byPlan('estimate').textContent='Could not save. Check available device storage.';return}
+            plan=p;preview.textContent='Plan saved.';
             if(!p.macros){planBox.close();renderFuel();return}
             workoutGoals={...p.macros};restGoals={...p.macros};
             applyDayGoals(currentDayType);saveState();byPlan('numbers').open=false;planBox.close();
@@ -4541,6 +4612,7 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
         }
         function renderFuel(){
             slot.value=byPlan('activeMealSelector').value;
+            byPlan('todayEnergy').textContent=Math.round(totalCalories)+' kcal eaten today'+(plan?.macros?' · '+Math.abs(Math.round(dailyGoal-totalCalories))+' kcal '+(totalCalories>dailyGoal?'over goal':'left'):'');
             byPlan('metrics').hidden=!plan?.macros;const box=byPlan('fuel');byPlan('numbers').hidden=!plan?.macros;document.querySelector('.mode-toggle-row').hidden=!plan?.macros;
             byPlan('quickEat').hidden=false;byPlan('brand').querySelector('button').hidden=!plan;
             const header='<button class="mint" onclick="editPlan()">'+(plan?'Edit plan':'Set up my goal')+'</button>';
