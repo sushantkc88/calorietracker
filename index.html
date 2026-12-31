@@ -2334,7 +2334,7 @@ body{background:#09151c!important}
 <b>What did you eat?</b>
 <textarea id="mealText" rows="2" aria-label="Foods and quantities" placeholder="e.g. 150 g chicken and 200 g cooked rice"></textarea>
 <div class="bar"><select id="mealSlot" aria-label="Log meal to"></select><button id="analyse">Check meal</button></div>
-<small>Unknown foods are checked on Open Food Facts.</small>
+<small>Unknown foods are checked on Open Food Facts. Confirmed matches are saved on this device.</small>
 <div id="mealPreview" aria-live="polite"></div>
 </section>
 <section id="fuel"></section>
@@ -2735,6 +2735,7 @@ body{background:#09151c!important}
         fat: 4.8 },
             { name: "Kangaroo Fillet (lean, raw)", serving: "100g", calories: 97, protein: 21.0, carbs: 0.0, fat: 0.9 },
             { name: "Turkey Breast (lean, roasted)", serving: "100g", calories: 156, protein: 29.6, carbs: 0.0, fat: 3.5 },
+            { name: "Mixed vegetables (cooked, no added oil)", serving: "100g", calories: 65, protein: 2.9, carbs: 13.1, fat: 0.2 },
             { name: "Salmon (Atlantic, cooked)", serving: "100g", calories: 206, protein: 22.0, carbs: 0.0, fat: 12.3 },
             { name: "Salmon (canned in springwater)", serving: "100g", calories: 136, protein: 22.4, carbs: 0.0,
         fat: 5.1 },
@@ -3019,11 +3020,11 @@ body{background:#09151c!important}
         // Normalise a raw Open Food Facts product into our schema
         function normaliseOFF(p) {
             const n = p.nutriments || {};
-            const name = (p.product_name || p.product_name_en || '').trim();
+            const name = String(p.product_name_en || p.product_name || '').trim();
             return {
                 name,
                 serving: '100g',
-                calories: Math.round(n['energy-kcal_100g'] || n['energy_100g'] / 4.184 || 0),
+                calories: Math.round(n['energy-kcal_100g'] || (n['energy-kj_100g'] || n['energy_100g']) / 4.184 || 0),
                 protein:  Math.round((n['proteins_100g']      || 0) * 10) / 10,
                 carbs:    Math.round((n['carbohydrates_100g'] || 0) * 10) / 10,
                 fat:      Math.round((n['fat_100g']           || 0) * 10) / 10,
@@ -3039,10 +3040,11 @@ body{background:#09151c!important}
         // Try multiple endpoints with independent timeouts
         async function fetchOFF(query) {
             const q = encodeURIComponent(query);
-            const TIMEOUT = 9000;
+            const TIMEOUT = 4500;
 
             const endpoints = [
-                // 3. Legacy search.pl with json flag
+                `https://search.openfoodfacts.org/search?q=${q}&page_size=10&fields=product_name,product_name_en,nutriments,brands,code`,
+                // Older endpoint as fallback
                 `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${q}&search_simple=1&action=process&json=1&page_size=25`,
             ];
 
@@ -3057,9 +3059,9 @@ body{background:#09151c!important}
                     clearTimeout(tid);
                     if (!res.ok) continue;
                     const data = await res.json();
-                    const products = data.products || [];
+                    const products = data.hits || data.products || [];
                     if (products.length === 0) continue;
-                    const results = products.map(normaliseOFF).filter(isValidResult);
+                    const results = products.map(normaliseOFF).filter(p=>isValidResult(p)&&p.calories>0&&p.calories<=950);
                     if (results.length > 0) return results;
                 } catch (e) {
                     clearTimeout(tid);
@@ -4105,6 +4107,13 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
         let requestNumber=0;
         entry.oninput=()=>{requestNumber++;preview.replaceChildren()};
         const cleanFood=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+        function readMatches(){
+            try {const list=JSON.parse(localStorage.getItem('nos_matches'));return Array.isArray(list)?list:[]}catch{return []}
+        }
+        function rememberMatch(query,food){
+            const list=readMatches().filter(x=>x.query!==query);
+            try{localStorage.setItem('nos_matches',JSON.stringify([{query,food},...list].slice(0,50)))}catch{}
+        }
         function foodOptions(line){
             const amount=line.match(/\d+(?:\.\d+)?\s*(?:grams?\b|gms?\b|g\b|kg\b|ml\b)?/i);
             const q=cleanFood(amount?line.replace(amount[0],''):line)
@@ -4115,7 +4124,9 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
             const unit=amount?.[0].toLowerCase().replace(/[\d.\s]/g,'')||'';
             const grams=unit==='kg'?1000*count:count;
             const aliases={rice:'white rice cooked','cooked rice':'white rice cooked',chicken:'chicken breast cooked','chicken breast':'chicken breast cooked',dal:'lentils cooked',dhal:'lentils cooked',egg:'egg whole',eggs:'egg whole',bananas:'banana',oats:'oats'};
-            const key=q==='avocado'?'avocado hass':/^sourdough( bread)?$/.test(q)?'sourdough bakery':Object.hasOwn(aliases,q)?aliases[q]:q;
+            const standard=/^(?:(?:mixed|steamed|cooked|boiled|plain) )*(?:veg|veggies|veges|vegetables?)(?: cooked)?$/.test(q)?'mixed vegetables cooked':
+                /^(?:cooked salmon|salmon cooked|grilled salmon|baked salmon)$/.test(q)?'atlantic salmon cooked':'';
+            const key=standard?standard:q==='avocado'?'avocado hass':/^sourdough( bread)?$/.test(q)?'sourdough bakery':Object.hasOwn(aliases,q)?aliases[q]:q;
             const basic=Object.values(portions).filter(r=>!['Skim milk','White rice'].includes(r[0])).map(([name,g,calories,protein,carbs,fat,tags])=>({
                 name:name+(/cooked|steamed|boiled|roasted/.test(tags)?' (cooked)':''),serving:g+'g',calories,protein,carbs,fat
             }));
@@ -4180,7 +4191,10 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
                 .replace(/\b(eggs?|avos?|avocados?|bananas?|sourdough|toast)\s+(?=\d)/gi,'$1, ')
                 .replace(/\b(?:for|at)\s+(?:breakfast|lunch|dinner)\b/gi,'')
                 .replace(/\b(?:i\s+)?(?:ate|had|eaten|add|consumed)\s+/gi,'')
-                .replace(/\bof\s+/gi,'').replace(/\s+(?:and|with|plus)\s+(?=\d)/gi,',').split(/[,;\n+]+/).map(x=>x.trim()).filter(Boolean);
+                .replace(/\bof\s+/gi,'').replace(/\s+(?:and|with|plus)\s+(?=\d)/gi,',')
+                // Separate adjacent weighed portions, preserving decimals and food-first input.
+                .replace(/(\d+(?:\.\d+)?\s*(?:kg|gms?|grams?|g|ml)\b[^,;+\n]*?[a-z)])\s+(?=\d+(?:\.\d+)?\s*(?:kg|gms?|grams?|g|ml)\b)/gi,'$1, ')
+                .split(/[,;\n+]+/).map(x=>x.trim()).filter(Boolean);
             if(!lines.length||lines.length>20){preview.textContent='Enter 1–20 foods.';return}
             preview.textContent='Checking foods…';
             if(lines.some(line=>/[-−]\s*\d/.test(line)||Number(line.match(/\d+(?:\.\d+)?/)?.[0])===0)){
@@ -4189,12 +4203,20 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
             const rows=lines.map(foodOptions);
             for(const row of rows){
                 if(!row.options.length&&row.q.length>=2&&row.q.length<=70){
-                    const products=await fetchOFF(row.q).catch(()=>[]);
+                    const saved=readMatches().find(x=>x.query===row.q);
+                    preview.textContent='Looking up '+row.q+'…';
+                    const products=saved?[saved.food]:await fetchOFF(row.q).catch(()=>[]);
+                    row.saved=!!saved;
                     if(seq!==requestNumber)return;
                     row.online=true;row.options=(products||[]).map(row.scale).filter(Boolean);
                 }
             }
             preview.replaceChildren();
+            if(rows.some(r=>r.options.some(x=>x.f.name.startsWith('Mixed vegetables')||x.f.name.startsWith('Salmon (Atlantic')))){
+                const note=document.createElement('small');
+                note.textContent='Estimates use cooked Atlantic salmon and plain mixed vegetables where applicable. Log extra oil or sauce separately.';
+                preview.append(note);
+            }
             if(rows.some(r=>r.q.includes('lamb curry'))){
                 const note=document.createElement('small');
                 note.textContent='Curry estimate • 180 kcal per 100 g of edible curry, assuming about half lamb and half gravy. Exclude bones. Oil and meat content can change this substantially.';
@@ -4227,6 +4249,14 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
             rows.forEach((r,i)=>{
                 const title=document.createElement('small');title.textContent=lines[i]+(r.online?' · Open Food Facts':'');
                 const el=r.el=document.createElement('select');el.className='pick';el.setAttribute('aria-label',lines[i]);
+                if(r.saved){
+                    const forget=document.createElement('button');forget.type='button';forget.textContent='Search again';
+                    forget.onclick=()=>{
+                        localStorage.setItem('nos_matches',JSON.stringify(readMatches().filter(x=>x.query!==r.q)));
+                        byPlan('analyse').click();
+                    };
+                    title.append(' · Saved match ',forget);
+                }
                 if(r.online||r.options.length!==1)el.add(new Option(r.options.length?'Choose the matching food':'No match or offline — try grams',''));
                 r.options.forEach((x,j)=>el.add(new Option(x.f.name+' · '+x.label+' · '+x.kcal+' kcal',j)));
                 el.onchange=refresh;preview.append(title,el);
@@ -4240,7 +4270,11 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
             save.onclick=()=>{
                 save.disabled=true;
                 byPlan('activeMealSelector').value=slot.value;
-                for(const r of rows){const x=r.options[r.el.value];addToLog(x.f,x.qty,x.label)}
+                for(const r of rows){
+                    const x=r.options[r.el.value];
+                    if(r.online)rememberMatch(r.q,x.f);
+                    addToLog(x.f,x.qty,x.label);
+                }
                 afterMeal();
             };
         };
