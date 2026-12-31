@@ -2312,7 +2312,23 @@ body{background:#09151c!important}
 #weekly[open]{border-color:#94efd1}
 #weekly summary{cursor:pointer}
 #weigh button{background:#94efd1;border:none;padding:12px;border-radius:12px;color:#10332b;font-weight:bold;float:right}
-</style><div id="checkin"></div>
+</style><style>
+#dayCoach{border:1px solid #af8441;background:linear-gradient(128deg,#402c20,#15282c);color:#fff8e8;padding:15px;margin:12px 0;border-radius:18px}
+#dayCoach.done{background:#143631;border-color:#47a88b}
+#dayCoach h3{margin:4px 0;font-size:20px}
+#dayCoach small{display:block;color:#f4ddbf;margin:6px 0;line-height:1.4}
+#dayCoach .label{font-size:11px;letter-spacing:1.6px;color:#ffda91;font-weight:750;text-transform:uppercase}
+#dayCoach button,#dayCoach select{font:600 14px system-ui;color:white;background:#1b333c;border:1px solid #587076;border-radius:11px;min-height:44px;padding:8px}
+#dayCoach .actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+#dayCoach .actions>*{flex:1;min-width:95px}
+#dayCoach .main{background:#ffe3a6;color:#302410;border:none}
+#dayCoach .actions select{font-size:16px;flex-basis:100%}
+#dayCoach p{white-space:pre-line;margin:8px 0;font-size:15px}
+#dayCoach .dismiss{float:right;min-width:44px;border:none;background:transparent;color:#dfd7c8}
+#mealTimes{margin:10px 0}
+</style>
+<section id="dayCoach" aria-live="polite" hidden></section>
+<div id="checkin"></div>
 <section id="quickEat">
 <div id="todayEnergy" style="color:#98f1d4;font-weight:bold;margin-bottom:8px" aria-live="polite"></div>
 <b>What did you eat?</b>
@@ -2361,7 +2377,12 @@ body{background:#09151c!important}
 <label>Available foods • optional<input name="stock" placeholder="e.g. tofu, rice, bananas"></label>
 <small>Available foods get priority. Exclusions use names and common synonyms. Check labels and cross-contact yourself for allergies.</small>
 </details><div id="clinical" class="cols" hidden><label>Agreed kcal/day (optional)<input name="kcal" type="number" inputmode="numeric"  min="1500" max="6500"></label><label>Agreed protein (g, optional)<input name="protein" type="number" inputmode="numeric"  min="20" max="300"></label></div>
-<output id="estimate"></output>
+<details id="mealTimes"><summary>Meal times &amp; reminders</summary>
+<small>In the app, reminders appear two hours after each meal time on your device. They also appear when you return.</small>
+<label>Breakfast<input type="time" name="breakfast" required value="08:00"></label>
+<label>Lunch<input type="time" name="lunch" required value="12:00"></label>
+<label>Dinner<input type="time" name="dinner" required value="18:00"></label>
+</details><output id="estimate"></output>
 <small>Mifflin–St Jeor × activity. A modest daily adjustment supports the goal. Saving applies these targets to training and rest days.</small>
 <style>#profile #usePlan:disabled,#quickEat button:disabled{background:#344b57;color:#c5d4da}#profile #draftPlan{width:100%;margin-top:8px}#estimate{color:#ffdc92}#profile [aria-invalid=true]{border-color:#ffbd86}</style>
 <button type="button" id="draftPlan">Save draft</button>
@@ -3190,10 +3211,10 @@ ${isMassBase ? `<div class="gram-row" style="display:none;"><input type="number"
 
         function addToLog(fd, qty = 1, servingOverride = null) {
             recentFoods = recentFoods.filter(f => f.name !== fd.name);
-            recentFoods.unshift({ ...fd, isRecent: true });
+            recentFoods.unshift({ ...fd, coachId:undefined, isRecent: true });
             if (recentFoods.length > 20) recentFoods.pop();
             localStorage.setItem('nos_recent', JSON.stringify(recentFoods));
-            todaysLog.push({ name: fd.name, parts:qty===1?fd.parts:undefined, calories: Math.round(fd.calories * qty), protein: Math.round((fd.protein || 0) *
+            todaysLog.push({ name: fd.name, coachId:fd.coachId,parts:qty===1?fd.parts:undefined, calories: Math.round(fd.calories * qty), protein: Math.round((fd.protein || 0) *
                     qty * 10) / 10, carbs: Math.round((fd.carbs || 0) * qty * 10) / 10, fat: Math.round((fd.fat || 0) *
                     qty * 10) / 10, serving: servingOverride || (qty !== 1 ? `${qty}× ${fd.serving}` : fd.serving),
                 meal: document.getElementById('activeMealSelector').value, timestamp: new Date().toLocaleTimeString([],
@@ -3692,10 +3713,10 @@ self.addEventListener('fetch', e => {
         const _addToLogOriginal = addToLog;
         addToLog = function(fd, qty = 1, servingOverride = null) {
             recentFoods = recentFoods.filter(f => f.name !== fd.name);
-            recentFoods.unshift({ ...fd, isRecent: true });
+            recentFoods.unshift({ ...fd, coachId:undefined, isRecent: true });
             if (recentFoods.length > 20) recentFoods.pop();
             localStorage.setItem('nos_recent', JSON.stringify(recentFoods));
-            todaysLog.push({ name: fd.name, parts:qty===1?fd.parts:undefined, calories: Math.round(fd.calories * qty), protein: Math.round((fd.protein || 0) *
+            todaysLog.push({ name: fd.name, coachId:fd.coachId,parts:qty===1?fd.parts:undefined, calories: Math.round(fd.calories * qty), protein: Math.round((fd.protein || 0) *
                     qty * 10) / 10, carbs: Math.round((fd.carbs || 0) * qty * 10) / 10, fat: Math.round((fd.fat || 0) *
                     qty * 10) / 10, serving: servingOverride || (qty !== 1 ? `${qty}× ${fd.serving}` : fd.serving),
                 meal: document.getElementById('activeMealSelector').value, timestamp: new Date().toLocaleTimeString([],
@@ -3920,19 +3941,24 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
             let viewedDate=localDate();
             function refreshDay(){
                 checkAndResetIfNewDay();
-                if(viewedDate!==localDate()){viewedDate=localDate();renderFuel()}
+                if(viewedDate!==localDate()){viewedDate=localDate();renderFuel()}else if(coachState()?.id!==byPlan('dayCoach').dataset.state)renderDayCoach()
             }
             // A tap can arrive before the first timer tick after midnight.
             document.addEventListener('click', e=>{
                 if(viewedDate===localDate())return;
-                if(e.target.closest('#todayLogContainer,#fuel,#toastContainer')){
+                if(e.target.closest('#todayLogContainer,#fuel,#toastContainer,#dayCoach')){
                     e.preventDefault();e.stopImmediatePropagation();
                 }
                 byPlan('toastContainer').replaceChildren();
                 refreshDay();
             },true);
-            setInterval(refreshDay,60000);
+            function nextCoachCheck(){
+                const now=new Date();
+                setTimeout(()=>{refreshDay();nextCoachCheck()},60000-now.getSeconds()*1000-now.getMilliseconds()+15);
+            }
+            nextCoachCheck();
             document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshDay()});
+            window.addEventListener('pageshow',refreshDay);
         }
 
         // ── EVENT LISTENERS ───────────────────────────────────────────────────────────
@@ -4298,6 +4324,11 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
                 msg.textContent='To calculate your plan, enter or check '+invalid.map(el=>labels[el.name]||el.name).join(', ')+'. You can save a draft now.';
                 return;
             }
+            p.times=[p.breakfast,p.lunch,p.dinner];
+            if(p.times.some((t,i)=>minutes(t)>=1320||(i&&minutes(t)-minutes(p.times[i-1])<=120))){
+                byPlan('mealTimes').open=true;msg.textContent='Set meals in order, more than two hours apart and before 10 pm.';return;
+            }
+            p.dismissed=plan?.dismissed||[];
             const [,adjust,factor]=modes[g], weight=+p.kg;
             if(p.endKg&&+p.endKg<=+p.kg){byPlan('optionalGoal').open=true;msg.textContent='Choose a target above your current weight.';return}
             if(p.care==='medical'&&(!p.kcal||!p.protein)){
@@ -4327,7 +4358,7 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
             return p;
         }
         function editPlan(){
-            pf.reset();byPlan('optionalGoal').open=false;byPlan('foodPrefs').open=false;
+            pf.reset();byPlan('mealTimes').open=false;byPlan('optionalGoal').open=false;byPlan('foodPrefs').open=false;
             if(plan)for(const el of pf.elements)if(el.name&&plan[el.name]!=null)el.value=plan[el.name];
             if(plan)pf.elements.age.value=ageText(plan);
             const draft=JSON.parse(localStorage.getItem('nos_profileDraft')||'null');
@@ -4401,16 +4432,97 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
         }catch{}
         function saveSwaps(){localStorage.setItem('nos_swaps',JSON.stringify({date:swapDate,ids:[...unavailable]}))}
         let serveMode='meal';
-        function servingPlan(){
+        const meals=['Breakfast','Lunch','Dinner'];
+        const defaultTimes=['08:00','12:00','18:00'];
+        function minutes(t){return Number(t.slice(0,2))*60+Number(t.slice(3))}
+        function coachState(now=new Date()){
+            if(!plan?.macros)return null;
+            const day=localDate(),times=(plan.times||defaultTimes).map(minutes);
+            const at=now.getHours()*60+now.getMinutes();
+            const left=Math.round(dailyGoal-totalCalories);
+            const key=type=>day+'-'+type;
+            if(left<=0)return {id:key('done'),title:'Daily energy target reached',note:'Follow your hunger cues. No extra portion needed to meet your target.',done:true};
+            if(plan.completeDays?.[day]?.cal===Math.round(totalCalories)||dailyHistory.some(row=>row.date===day))return null;
+            const past=Object.entries(plan.completeDays||{}).filter(([d,x])=>d>=localDate(7)&&d<day&&x.cal>0);
+            const avg=past.length?Math.round(past.reduce((sum,[,x])=>sum+x.cal,0)/past.length):0;
+            const gap=dailyGoal-avg;
+            const medical=plan.care==='medical';
+            const due=times.filter(t=>at>=t+120).length-1;
+            const logged=meal=>todaysLog.some(x=>x.meal===meal);
+            const used=id=>todaysLog.some(x=>x.coachId===id);
+            const breakfastWindow=at>=Math.min(360,times[0])&&at<times[1];
+            const morning=breakfastWindow&&past.length&&!medical&&!used(key('Breakfast'));
+            const missed=due>=0&&!used(key(meals[due]))&&!logged(meals[due])&&(due===2||at<times[due+1]);
+            const recap=morning?past.length+' completed day'+(past.length===1?'':'s')+' · '+avg+' kcal/day · target '+dailyGoal+' kcal. ':'';
+            if(missed){
+                const meal=meals[due];
+                return {id:key(meal),meal,title:meal+' hasn’t been logged',note:recap+'It’s been two hours since your usual '+meal.toLowerCase()+'. '+(medical?'Follow your agreed meal schedule.':'If you missed it and feel hungry, choose one serving. No need to double up.'),budget:medical?0:Math.min(left,Math.round(dailyGoal*.25),550)};
+            }
+            if(medical)return null;
+            if(morning&&!used(key('morning'))){
+                if(gap<40)return {id:key('morning'),title:'Your morning check-in',note:recap+'Keep your usual portions and review the weekly trend.'};
+                return {id:key('morning'),title:'Your usual intake is '+gap+' kcal short',note:recap+'One option to include within today’s target. '+(gap>600?'Spread the gap over multiple meals.':''),budget:Math.min(left,gap,600)};
+            }
+            if(due>=0&&!used(key(meals[due]))&&at<22*60&&logged(meals[due])&&!used(key('pace'+due))){
+                const behind=Math.round(dailyGoal*[.25,.55,.85][due]-totalCalories);
+                if(behind>=100)return {id:key('pace'+due),title:'Running behind today?',note:'You have '+left+' kcal left. This optional snack is based on a rough meal schedule. Skip it if satisfied.',budget:Math.min(left,behind,300),snack:true};
+            }
+            return null;
+        }
+        function renderDayCoach(){
+            const box=byPlan('dayCoach'),state=coachState();
+            box.dataset.state=state?.id||'';box.hidden=true;box.replaceChildren();
+            if(!state||plan.dismissed?.includes(state.id))return;
+            box.hidden=false;box.classList.toggle('done',!!state.done);
+            const options=[],seen=new Set();
+            if(state.budget>=40){
+                for(const mode of (state.snack?['quick','meal','veg']:['meal','quick','veg'])){
+                    const ranked=suggestions(mode,state.budget).ideas.filter(m=>!seen.has(m.name))
+                        .sort((a,b)=>Math.floor((state.budget-a.calories)/20)-Math.floor((state.budget-b.calories)/20));
+                    const pick=ranked[0];
+                    if(pick){seen.add(pick.name);options.push({...pick,kind:styles[mode]})}
+                }
+            }
+            box.innerHTML='<button class="dismiss" aria-label="Dismiss this reminder">✕</button><div class="label">Daily coach</div><h3>'+escHtml(state.title)+'</h3><small>'+escHtml(state.note)+'</small>'+
+                (options.length?'<p id="extraFood"></p><small id="extraNumbers"></small><div class="actions"><select aria-label="Save under" id="extraSlot">'+slot.innerHTML+'</select><button class="main" id="extraLog">I ate this</button>'+(options.length>1?'<button id="extraNext">Another option</button>':'')+'</div>':'')+
+                (state.meal?'<div class="actions"><button id="lateMeal">Log my own '+state.meal.toLowerCase()+'</button></div>':'');
+            box.querySelector('.dismiss').onclick=()=>{
+                plan.dismissed=[...(plan.dismissed||[]).filter(x=>x.startsWith(localDate())),state.id];
+                localStorage.setItem('nos_plan1',JSON.stringify(plan));box.hidden=true;
+            };
+            if(state.meal)byPlan('lateMeal').onclick=()=>{
+                slot.value=byPlan('activeMealSelector').value=state.meal;entry.focus();entry.scrollIntoView({block:'center'});
+            };
+            if(!options.length)return;
+            let i=0;
+            const draw=()=>{
+                const item=options[i];
+                byPlan('extraFood').textContent=item.serving.split(' + ').join('\n');
+                byPlan('extraNumbers').textContent=item.kind+' · '+item.calories+' kcal · '+item.protein+' g protein · '+(i+1)+' of '+options.length;
+            };
+            draw();
+            const select=byPlan('extraSlot');
+            select.value=state.meal||(state.snack||todaysLog.some(x=>x.meal==='Breakfast')?'Snacks':'Breakfast');
+            if(byPlan('extraNext'))byPlan('extraNext').onclick=()=>{i=(i+1)%options.length;draw()};
+            byPlan('extraLog').onclick=()=>{
+                if(coachState()?.id!==state.id){renderDayCoach();return}
+                const item=options[i];
+                if(!confirm('Log '+item.serving+' under '+select.value+'?'))return;
+                byPlan('activeMealSelector').value=select.value;
+                addToLog({...item,coachId:state.id});
+                showToast('Saved to '+select.value);
+            };
+        }
+        function servingPlan(mode=serveMode){
             const left=Math.max(0,dailyGoal-totalCalories);
             const protein=Math.max(0,proteinGoal-totalProtein);
             const medical=plan.care==='medical';
-            const small=!medical&&serveMode==='snack';
+            const small=!medical&&mode==='snack';
             const gaining=['muscle','gain'].includes(plan.goal);
-            const limit=small?250:serveMode==='quick'?400:gaining?650:550;
+            const limit=small?250:mode==='quick'?400:gaining?650:550;
             const budget=Math.min(left,limit);
             const proteinBehind=!todaysLog.some(x=>x.name==='Energy only')&&totalProtein/proteinGoal<totalCalories/dailyGoal-.08;
-            const missing=['Breakfast','Lunch','Dinner'].filter((m,i)=>new Date().getHours()>=[11,15,21][i]&&!todaysLog.some(x=>x.meal===m));
+            const missing=['Breakfast','Lunch','Dinner'].filter((m,i)=>new Date().getHours()*60+new Date().getMinutes()>=minutes((plan.times||defaultTimes)[i])+120&&!todaysLog.some(x=>x.meal===m));
             const tip=medical?'Follow your agreed meal schedule. If you skipped a meal, follow your care team’s advice.':
                 !left?'Your energy target is covered. Follow your hunger cues.':
                 small?'Missed a meal? Try a smaller serving now if hungry, then resume your usual meals. No need to double up.':
@@ -4455,7 +4567,7 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
             if(p.care==='medical')return '';
             return '<div id="choices">'+Object.entries(styles).map(([id,label])=>'<button data-style="'+id+'" aria-pressed="'+(serveMode===id)+'">'+label+'</button>').join('')+'</div>';
         }
-        function suggestions(){
+        function suggestions(mode=serveMode,cap=Infinity){
             const month=Number(new Intl.DateTimeFormat('en',{timeZone:'Australia/Brisbane',month:'numeric'}).format(new Date()));
             const season=['Summer','Autumn','Winter','Spring'][Math.floor(month%12/3)];
             const fresh={Summer:'mango melon tomato',Autumn:'apple pear pumpkin',Winter:'orange berry greens',Spring:'berry orange carrot'}[season].split(' ');
@@ -4470,19 +4582,20 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
             if(swapDate!==localDate()){swapDate=localDate();unavailable.clear();serveMode="meal"}
             const kitchen=pantryKeys(plan.stock||'');
             const allowed=id=>!unavailable.has(id)&&!match(id,avoid)&&allowedChoice(id,plan)&&(!plan.usePantry||kitchen.has(id));
-            const usable=id=>allowed(id)&&(serveMode!=='veg'||!['chicken','fish'].includes(id));
+            const usable=id=>allowed(id)&&(mode!=='veg'||!['chicken','fish'].includes(id));
             const left=dailyGoal-totalCalories,need=Math.max(0,proteinGoal-totalProtein);
             const ideas=[];
-            const {budget,small,proteinBehind,medical}=servingPlan();
+            const {budget:limit,small,proteinBehind,medical}=servingPlan(mode);
+            const budget=Math.min(limit,cap);
             const expanded=[...recipes,'chicken rice','eggs rice','fish rice','tofu rice','beans rice','lentils rice','chicken rice carrot','eggs rice greens','eggs avocado','eggs tomato','tofu tomato','milk oats banana'];
-            const menu=serveMode==='quick'?quickRecipes:[...expanded,...expanded.filter(x=>x.includes('rice')).map(x=>x.replace('rice','white'))];
-            const fallback=serveMode==='quick'?[]:[...fresh,'banana',...kitchen,...(left<300?['yoghurt','oats','chicken','rice','lentils','tofu','avocado','beans']:[])];
+            const menu=mode==='quick'?quickRecipes:[...expanded,...expanded.filter(x=>x.includes('rice')).map(x=>x.replace('rice','white'))];
+            const fallback=mode==='quick'?[]:[...fresh,'banana',...kitchen,...(budget<300?['yoghurt','oats','chicken','rice','lentils','tofu','avocado','beans']:[])];
             for(const recipe of new Set([...menu,...fallback])){
                 const ids=recipe.split(' ');
                 if(!ids.every(usable))continue;
                 const base=ids.map(k=>portions[k]);
                 const cooked=ids.length>=2&&base.every(r=>/cooked|steamed|boiled|roasted/.test(r[6]));
-                const scale=(cooked||ids.length===1&&left<300||serveMode==='quick'||serveMode==='veg'||plan.usePantry)&&plan.care!=='medical'?Math.min(1.5,500/base.reduce((a,r)=>a+r[1],0),budget/base.reduce((a,r)=>a+r[2],0)):1;
+                const scale=(Number.isFinite(cap)||cooked||ids.length===1&&budget<300||mode==='quick'||mode==='veg'||plan.usePantry)&&plan.care!=='medical'?Math.min(1.5,500/base.reduce((a,r)=>a+r[1],0),budget/base.reduce((a,r)=>a+r[2],0)):1;
                 if(scale<.4)continue;
                 const factors=base.map(r=>Math.floor(r[1]*scale)/r[1]);
                 const rows=base.map((r,j)=>r.map((v,i)=>i>0&&i<6?v*factors[j]:v));
@@ -4503,7 +4616,7 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
                     fat:Math.min(need,protein,35)*6+Math.min(fibre,10)*4,
                     lose:Math.min(fibre,12)*10+rows.reduce((n,r)=>n+r[1],0)*.1
                 }[plan.goal]||0);
-                const score=goalBonus+(ids.length>1?50:0)+(left<300&&left-calories<=5?450:0)+balance+(stock.length&&have===ids.length?450:0)+(cooked&&!small?180:0)+Math.min(need,protein,small?20:35)*(proteinBehind?15:4)-Math.abs(budget-calories)+Math.min(9,fibre)*8-sat*12+have*95+Math.min(need,protein,proteinGoal/4)*8-Math.abs(budget-calories)*.45+ids.filter(k=>fresh.includes(k)).length*25;
+                const score=goalBonus+(ids.length>1?50:0)+(budget<300&&left-calories<=5?450:0)+balance+(stock.length&&have===ids.length?450:0)+(cooked&&!small?180:0)+Math.min(need,protein,small?20:35)*(proteinBehind?15:4)-Math.abs(budget-calories)+Math.min(9,fibre)*8-sat*12+have*95+Math.min(need,protein,proteinGoal/4)*8-Math.abs(budget-calories)*.45+ids.filter(k=>fresh.includes(k)).length*25;
                 const serving=rows.map(r=>Math.round(r[1])+(r[0]==='Skim milk'?' ml ':' g ')+r[0]+(/cooked|steamed|boiled|roasted/.test(r[6])?' (cooked)':'')).join(' + ');
                 const parts=rows.map((r,j)=>({id:ids[j],label:r[0],grams:Math.round(r[1]),prep:/cooked|steamed|boiled|roasted/.test(r[6])?'Cooked weight':ids[j]==='oats'?'Dry weight':'Ready to eat'}));
                 ideas.push({parts,name:rows.map(r=>r[0]).join(' + '),serving,calories,protein,carbs:sum(4),fat:sum(5),score,have,fibre,sat});
@@ -4610,7 +4723,7 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
                     change=(usual?'Usual serving '+usual+' g → '+(usual+extra)+' g. ':'')+'Try '+extra+' g more '+name+(/cooked/.test(tags)?' (cooked)':'')+' · about '+Math.round(extra*cal/g)+' kcal extra.';
                 }
             }
-            return summary+'<b>Gap · '+Math.abs(diff)+' kcal '+sign+' per day</b><small>'+change+' Start with one small change. Review your weekly trend before adjusting again.</small>'+button;
+            return summary+'<b>Gap · '+Math.abs(diff)+' kcal '+sign+' per day</b><small>'+change+' This smaller step is an alternative to filling the full gap. Review your weekly trend.</small>'+button;
         }
         function toggleDay(){
             const days=plan.completeDays||={},date=localDate(),cal=Math.round(totalCalories);
@@ -4623,6 +4736,7 @@ If you don't know, set all numbers to 0 and notes to "Unknown food".`;
             localStorage.setItem('nos_plan1',JSON.stringify(plan));renderFuel();
         }
         function renderFuel(){
+            renderDayCoach();
             slot.value=byPlan('activeMealSelector').value;
             byPlan('todayEnergy').textContent=Math.round(totalCalories)+' kcal eaten today'+(plan?.macros?' · '+Math.abs(Math.round(dailyGoal-totalCalories))+' kcal '+(totalCalories>dailyGoal?'over goal':'left'):'');
             byPlan('metrics').hidden=!plan?.macros;const box=byPlan('fuel');byPlan('numbers').hidden=!plan?.macros;document.querySelector('.mode-toggle-row').hidden=!plan?.macros;
